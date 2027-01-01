@@ -8,6 +8,9 @@ enrichment, RAG and a text-to-SQL chatbot).
 This is a demo all sat in one repo. [What production would need](#what-production-would-need) lists
 what is missing. Everything under "Try it" runs without an AWS or Snowflake account.
 
+Claude Code helps build this repo through pull requests that a person reviews and merges: see
+[how a request becomes a merge](#claude-code-agents).
+
 ## How it fits together
 
 ```mermaid
@@ -149,8 +152,39 @@ usually says it, but in testing it once still called something "the most common 
 
 ## Claude Code agents
 
-[CLAUDE.md](CLAUDE.md) tells Claude Code how to work in this repo: every change gets a branch, checks and a pull
-request that a person merges. It also says when to use these three agents from `.claude/agents/`:
+Every change Claude Code makes here takes the same path, set out in [CLAUDE.md](CLAUDE.md):
+
+```mermaid
+flowchart TD
+    subgraph work [1. Make the change]
+        direction LR
+        ask[Person asks] --> branch[Claude creates a branch]
+        branch -->|an agent fits| agent[Agent does the work]
+        branch -->|none fits| self[Claude does the work]
+        agent --> review[Claude reviews and runs checks]
+        self --> review
+    end
+    subgraph merge [2. Check and merge]
+        direction LR
+        pr[Claude opens pull request with proof] --> ci[GitHub runs checks]
+        ci --> person[Person reviews and merges]
+    end
+    work --> merge
+```
+
+- **The person** asks for the change, decides on anything that costs money or deletes data, applies Terraform
+  changes, and reviews and merges the pull request.
+- **Claude** does the rest: the branch, the work, its own review, the checks, and a pull request that shows what
+  was run and what was not.
+
+**A real example:** in [pull request #12](https://github.com/BigFolder/ai-data-stack/pull/12), the `prefect-deploy`
+agent checked the five Prefect deployments. Nothing blocked deploying them, but some descriptions were wrong about
+costs and logins. The agent reworded most of the deployment descriptions and Claude edited the rest, GitHub's checks
+passed, and a person merged it.
+
+### The three agents
+
+They are in `.claude/agents/`, and `CLAUDE.md` says when to use each one:
 
 - **dbt-engineer** designs, writes, tests and validates dbt models. Its Snowflake login can read `RAW` and
   build in `ANALYTICS`, and nothing else. The `choose-materialization` skill guides it in
@@ -159,10 +193,9 @@ request that a person merges. It also says when to use these three agents from `
   anything that costs money or turns on a schedule.
 - **poetry-deps** upgrades Python libraries, and checks our code for breaking changes first.
 
-The agents never commit. They stop if `main` is open, and their work is reviewed before it goes into a pull
-request.
+The agents never commit, and they stop if `main` is open.
 
-### Claude opens pull requests, a person merges them
+### What keeps Claude from merging
 
 Claude Code opens its own pull requests through [GitHub's MCP server](https://github.com/github/github-mcp-server).
 Three layers keep it from merging them:
