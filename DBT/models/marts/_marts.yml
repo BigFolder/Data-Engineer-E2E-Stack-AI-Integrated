@@ -170,6 +170,59 @@ models:
                 min_value: 0
                 max_value: 100
 
+  - name: agg_clothing_reviews_by_age_group
+    description: >
+      One row per age group of the reviewers, with review counts, ratings and recommendations. Every review
+      is in exactly one group. For exact ages or other age ranges, use reviewer_age in fct_clothing_reviews.
+    columns:
+      - name: age_group
+        description: >
+          Age of the reviewer in years, as text: 18-24, 25-34, 35-44, 45-54, 55-64 or 65+. Both ends are
+          included, so 18-24 covers ages 18 to 24, and 65+ covers 65 and older. Sorting by this column puts
+          the groups in order of age. The group 65+ includes a few unlikely ages, up to 99, which are kept
+          as the source has them.
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
+      - name: product_count
+        description: >
+          Number of different products that were reviewed by this age group. Do not add these up across
+          groups, because most products are reviewed by several. Count distinct clothing_id in
+          fct_clothing_reviews instead.
+      - name: review_count
+        description: >
+          Number of reviews, with or without text. This is not the number of reviewers, which the data does
+          not have. The groups differ a lot in size.
+      - name: review_with_text_count
+        description: Number of reviews that have text.
+      - name: average_rating
+        description: >
+          Average rating from 1 (worst) to 5 (best), rounded to 2 decimals. For an average across age
+          groups, use fct_clothing_reviews instead of averaging this column.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: low_rating_count
+        description: Number of reviews with a rating of 1 or 2.
+      - name: recommended_count
+        description: Number of reviews that recommend the product.
+      - name: recommended_percentage
+        description: >
+          Percentage of reviews that recommend the product, from 0 to 100, rounded to 1 decimal. For a
+          percentage across age groups, divide the sum of recommended_count by the sum of review_count.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 0
+                max_value: 100
+
   - name: fct_clothing_review_labels
     description: >
       One row per review that an AI model (Claude) has read and labeled, with its sentiment, main topic,
@@ -363,6 +416,37 @@ models:
           - not_null
 
 unit_tests:
+  - name: test_agg_clothing_reviews_by_age_group_band_edges
+    description: >
+      Puts the first and last age of each group in that group. An age under 18 gets no group, so that the
+      not_null test reports it.
+    model: agg_clothing_reviews_by_age_group
+    given:
+      - input: ref('fct_clothing_reviews')
+        rows:
+          - {review_id: 1, reviewer_age: 17}
+          - {review_id: 2, reviewer_age: 18}
+          - {review_id: 3, reviewer_age: 24}
+          - {review_id: 4, reviewer_age: 25}
+          - {review_id: 5, reviewer_age: 34}
+          - {review_id: 6, reviewer_age: 35}
+          - {review_id: 7, reviewer_age: 44}
+          - {review_id: 8, reviewer_age: 45}
+          - {review_id: 9, reviewer_age: 54}
+          - {review_id: 10, reviewer_age: 55}
+          - {review_id: 11, reviewer_age: 64}
+          - {review_id: 12, reviewer_age: 65}
+          - {review_id: 13, reviewer_age: 99}
+    expect:
+      rows:
+        - {age_group: null, review_count: 1}
+        - {age_group: "18-24", review_count: 2}
+        - {age_group: "25-34", review_count: 2}
+        - {age_group: "35-44", review_count: 2}
+        - {age_group: "45-54", review_count: 2}
+        - {age_group: "55-64", review_count: 2}
+        - {age_group: "65+", review_count: 2}
+
   - name: test_fct_clothing_review_labels_keeps_latest_usable
     description: Keeps the newest usable labels of the current text only.
     model: fct_clothing_review_labels
