@@ -227,7 +227,9 @@ environment there is. Before this could run in production, it would need at leas
 - **A production environment** with its own state, logins and keys. The Terraform code allows for one, but it has
   never been tried.
 - **Flows that run on their own.** Prefect now runs on one computer, and only while it is switched on.
-- **Shared Terraform state.** It is now a file on one computer.
+- **Shared Terraform state,** with locking, and changes planned and applied from pull requests, for example with
+  Atlantis. Now the state is a file on one computer, and changes are applied by hand. `AWS/` and `Snowflake/`
+  already have separate states, so each could move to a repository of its own.
 - **Releases that run by themselves,** with the dbt tests run against Snowflake before a change goes live. Now
   GitHub only checks that the project is valid.
 - **A hosted chatbot** with sign-in and a spending limit for each user. Now it only opens on your own computer.
