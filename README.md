@@ -47,8 +47,8 @@ the reviews. It only spends money when told to, stops above a cost limit, and ne
 twice. See [Flows/README.md](Flows/README.md#label-the-reviews-with-claude).
 
 All 22,641 reviews with text went through it for **$1.60**, tests included. The full run took 16 minutes. Four
-reviews got no labels because Claude's answer ran too long. Claude did not see the star ratings, so they serve
-as a rough check:
+reviews got no labels because Claude's answer ran too long. A dbt test fails if more than 1% of the labeled
+reviews have no usable labels. Claude did not see the star ratings, so they serve as a rough check:
 
 | Stars | Reviews | Positive | Mixed | Negative |
 |---|---|---|---|---|

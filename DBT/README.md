@@ -50,6 +50,11 @@ python -m poetry -P ../Flows run sqlfluff lint models tests
 | `int_cortex_review_labels` (off, never run) | labeled review | The same labels from Snowflake Cortex |
 | `agg_claude_vs_cortex_labels` (off, never run) | pair of AI models | How often the two agree |
 
+If Claude gave no usable labels for a review, the build warns. It fails if that is true of more than 1% of the
+labeled reviews, counting only the newest result of each review
+([assert_few_unusable_labels.sql](tests/assert_few_unusable_labels.sql)). The tables built from the labels are
+then skipped, so they keep their earlier contents.
+
 Every column is described in the YAML files. dbt also saves the descriptions as comments in Snowflake.
 
 To get the reviews that have text:
