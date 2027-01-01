@@ -29,7 +29,7 @@ Dotted lines are planned.
 |---|---|---|
 | [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
-| [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3, then builds and tests the dbt models | Working against the deployed infrastructure |
+| [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3, then builds and tests the dbt models | Working against the deployed infrastructure, and deployed to a local Prefect server |
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
 | AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
 | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
