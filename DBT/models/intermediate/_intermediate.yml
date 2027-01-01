@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: int_clothing_reviews_for_ai
+    description: >
+      One row per review that has text, in the form that is sent to an AI model. Shared by the Claude flow
+      and the Cortex model, so both label the same text.
+    columns:
+      - name: review_id
+        description: Unique number of the review.
+        data_tests:
+          - unique
+          - not_null
+      - name: input_text
+        description: The review's title, if it has one, and its text.
+        data_tests:
+          - not_null
+      - name: input_hash
+        description: Hash of input_text. A review is only labeled again if this changes.
+        data_tests:
+          - not_null
+
+  - name: int_cortex_review_labels
+    description: >
+      Labels from Snowflake Cortex, one row per review, text, model and prompt version. Off by default and
+      never run, because Snowflake blocks AI functions on trial accounts.
+    columns:
+      - name: review_id
+        description: Number of the labeled review.
+        data_tests:
+          - not_null
+      - name: sentiment
+        description: Overall opinion of the product, either positive, mixed or negative.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [positive, mixed, negative]
+
+unit_tests:
+  - name: test_int_clothing_reviews_for_ai
+    description: Adds the title if there is one, and leaves out reviews without text.
+    model: int_clothing_reviews_for_ai
+    given:
+      - input: ref('fct_clothing_reviews')
+        rows:
+          - {review_id: 1, review_title: Lovely, review_text: Fits well, has_review_text: true}
+          - {review_id: 2, review_title: null, review_text: Too big, has_review_text: true}
+          - {review_id: 3, review_title: Nice, review_text: null, has_review_text: false}
+    expect:
+      rows:
+        - {review_id: 1, input_text: "Title: Lovely\n\nFits well"}
+        - {review_id: 2, input_text: Too big}

@@ -5,15 +5,14 @@ Dataset (CC0): https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-cloth
 
 import argparse
 from pathlib import Path
-from typing import Any
 
 from prefect import flow, task
 from prefect_dbt import PrefectDbtRunner
-from snowflake.connector.errors import ProgrammingError
 
 from flows.classes.dbt import configure_dbt
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
+from flows.tasks.retries import RETRY_DELAYS, is_worth_retrying
 
 CLOTHING_REVIEWS = CsvTable(
     name="CLOTHING_REVIEWS",
@@ -32,23 +31,6 @@ CLOTHING_REVIEWS = CsvTable(
         CsvColumn("Class Name", "CLASS_NAME", "varchar"),
     ),
 )
-
-
-# Waits between attempts, in seconds. Repeating a task is safe, because files that are already
-# uploaded or loaded are skipped.
-RETRY_DELAYS = [10, 30, 60]
-
-
-def is_worth_retrying(task: Any, task_run: Any, state: Any) -> bool:
-    """Retry outages and timeouts, but not errors that would fail the same way again."""
-    try:
-        state.result()
-    except (ValueError, FileNotFoundError, ProgrammingError):
-        # A bad file, a wrong path, or SQL or data that Snowflake rejects
-        return False
-    except Exception:
-        return True
-    return False
 
 
 @task(
@@ -97,9 +79,16 @@ def build_dbt_models() -> None:
     """Build and test everything that depends on the reviews. Fails if any model or test does.
 
     Each model and test shows up as its own task in Prefect. dbt retries dropped connections itself.
+    Models of the Claude labels are left to the label-reviews flow, which creates their source.
     """
     configure_dbt()
-    PrefectDbtRunner().invoke(["build", "--select", "source:raw.clothing_reviews+"])
+    PrefectDbtRunner().invoke(
+        [
+            "build",
+            *("--select", "source:raw.clothing_reviews+"),
+            *("--exclude", "source:raw.claude_review_labels+"),
+        ]
+    )
 
 
 @flow(name="clothing-reviews", log_prints=True)

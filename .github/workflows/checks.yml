@@ -60,7 +60,10 @@ jobs:
         run: poetry -P ../Flows run sqlfluff lint models tests
       - name: Check that the dbt project is valid
         working-directory: DBT
-        run: poetry -P ../Flows run dbt --warn-error parse
+        # The second run includes the Cortex models, which are off by default
+        run: |
+          poetry -P ../Flows run dbt --warn-error parse
+          poetry -P ../Flows run dbt --warn-error parse --vars 'cortex_enabled: true'
         env:
           # Placeholders. Parsing never connects to Snowflake.
           DBT_SNOWFLAKE_ACCOUNT: ci
