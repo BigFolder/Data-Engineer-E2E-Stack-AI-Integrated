@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "mcp__*merge*",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *)",
+      "Bash(git credential *)",
+      "Bash(git credential-manager *)",
+      "Bash(git-credential-manager *)",
+      "Bash(*/pulls/*/merge*)",
+      "Bash(*mergePullRequest*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh api *)",
+      "PowerShell(git credential *)",
+      "PowerShell(git credential-manager *)",
+      "PowerShell(git-credential-manager *)",
+      "PowerShell(*/pulls/*/merge*)",
+      "PowerShell(*mergePullRequest*)"
+    ]
+  }
+}

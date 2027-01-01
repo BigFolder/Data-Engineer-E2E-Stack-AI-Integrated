@@ -162,6 +162,26 @@ request that a person merges. It also says when to use these three agents from `
 The agents never commit. They stop if `main` is open, and their work is reviewed before it goes into a pull
 request.
 
+### Claude opens pull requests, a person merges them
+
+Claude Code opens its own pull requests through [GitHub's MCP server](https://github.com/github/github-mcp-server).
+Three layers keep it from merging them:
+
+1. **The token cannot merge.** It is a fine-grained token for this repo only, with write access to pull requests
+   and read-only access to contents. GitHub needs write access to contents for a merge, so it refuses.
+2. **The merge tool is not loaded.** [.mcp.json](.mcp.json) asks the server for four tools: create, update, read
+   and list pull requests.
+3. **Claude Code blocks other ways.** [.claude/settings.json](.claude/settings.json) denies merge commands, and
+   commands that read the saved Git login.
+
+**What this does not cover:** `git push` uses the person's own GitHub login, which can merge. The third layer makes
+it hard to misuse that login, not impossible. A team would give Claude its own GitHub account, keep personal logins
+off the machine it runs on, and require an approval from a person.
+
+To use it in your own copy, [create a token](https://github.com/settings/personal-access-tokens/new) for your repo
+with **Pull requests: Read and write** and **Contents: Read-only**. Save it in an environment variable called
+`GITHUB_PAT`, never in a file in the repo, and change the repo name in `CLAUDE.md`.
+
 ## Data
 
 [Women's E-Commerce Clothing Reviews](https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews)
