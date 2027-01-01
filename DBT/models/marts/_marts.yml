@@ -259,6 +259,31 @@ models:
       - name: negative_count
         description: Number of them labeled negative.
 
+  - name: agg_review_label_accuracy
+    description: >
+      One row per AI model, version of its instructions and group of reviews, with how many labels match
+      the expected ones. Use the unseen group to judge a version, because the instructions were not
+      improved on those reviews.
+    columns:
+      - name: model_name
+        description: AI model that gave the labels.
+      - name: prompt_version
+        description: Version of the instructions. Use first_labeled_at to put versions in order.
+      - name: review_group
+        description: tuning or unseen. See clothing_review_expected_labels.
+        data_tests:
+          - not_null
+      - name: review_count
+        description: Number of reviews compared.
+      - name: right_topic_count
+        description: Number whose main topic is the expected one, or the other accepted one.
+      - name: right_sizing_count
+        description: Number whose sizing issue is the expected one.
+      - name: short_summary_count
+        description: Number whose summary has at most 20 words, as instructed.
+      - name: first_labeled_at
+        description: When this version first labeled a review of this group.
+
   - name: agg_claude_vs_cortex_labels
     description: >
       How often Claude and Snowflake Cortex gave the same label to the same review. Off by default, like the

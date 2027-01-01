@@ -98,9 +98,14 @@ def collect_batch(batch_id: str) -> int:
 
 
 def build_dbt_models() -> None:
-    """Build and test the models that use the labels."""
+    """Build and test the models that use the labels, and the answers they are checked against."""
     configure_dbt()
-    PrefectDbtRunner().invoke(["build", "--select", "source:raw.claude_review_labels+"])
+    PrefectDbtRunner().invoke(
+        [
+            "build",
+            *("--select", "source:raw.claude_review_labels+", "clothing_review_expected_labels"),
+        ]
+    )
 
 
 @flow(name="label-reviews", log_prints=True)
