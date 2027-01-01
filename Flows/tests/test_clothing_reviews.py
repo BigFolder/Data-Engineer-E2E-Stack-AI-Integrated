@@ -1,0 +1,50 @@
+from unittest.mock import MagicMock
+
+import pytest
+from prefect import flow
+from prefect.testing.utilities import prefect_test_harness
+from snowflake.connector.errors import OperationalError, ProgrammingError
+
+from flows.pipelines import clothing_reviews
+
+
+@pytest.fixture(scope="module", autouse=True)
+def temporary_prefect():
+    """Run against a throwaway Prefect database instead of the developer's own."""
+    with prefect_test_harness():
+        yield
+
+
+@pytest.fixture
+def loader(monkeypatch):
+    loader = MagicMock()
+    monkeypatch.setattr(clothing_reviews, "SnowflakeConnection", MagicMock())
+    monkeypatch.setattr(clothing_reviews, "S3CsvLoader", lambda *args: loader)
+    return loader
+
+
+@flow
+def copy_only():
+    # The real settings, without the waiting
+    return clothing_reviews.copy_into_snowflake.with_options(retry_delay_seconds=0)()
+
+
+def test_outage_is_retried_until_it_works(loader):
+    loader.load.side_effect = [OperationalError("down"), OperationalError("down"), 5]
+    assert copy_only() == 5
+    assert loader.load.call_count == 3
+
+
+def test_outage_fails_after_three_retries(loader):
+    loader.load.side_effect = OperationalError("down")
+    with pytest.raises(OperationalError):
+        copy_only()
+    assert loader.load.call_count == 4
+
+
+@pytest.mark.parametrize("error", [ProgrammingError("bad SQL"), ValueError("bad file")])
+def test_permanent_errors_are_not_retried(loader, error):
+    loader.load.side_effect = error
+    with pytest.raises(type(error)):
+        copy_only()
+    assert loader.load.call_count == 1

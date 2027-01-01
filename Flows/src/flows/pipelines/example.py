@@ -1,13 +1,13 @@
 from prefect import flow, task
 
 
-@task
+@task(name="Extract")
 def extract() -> list[int]:
     """Placeholder for reading from a source."""
     return [1, 2, 3]
 
 
-@task
+@task(name="Transform")
 def transform(rows: list[int]) -> list[int]:
     """Placeholder for a transformation."""
     return [row * 2 for row in rows]

@@ -265,6 +265,72 @@ files = [
 ]
 
 [[package]]
+name = "awscrt"
+version = "0.38.3"
+description = "A common runtime for AWS Python projects"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "awscrt-0.38.3-cp310-cp310-macosx_10_15_universal2.whl", hash = "sha256:c608bad9935c086b900e3c7304da58823ee10a6932d9ca4faf0bf069644c4820"},
+    {file = "awscrt-0.38.3-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:95e0d19f2488f6451417d182d496bb0a8e65fdc97bab16d24f23fa65a66f1acd"},
+    {file = "awscrt-0.38.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2b87db156dbcf539949ed26fee89779f54417fed0b1d019d86a5776d6235668c"},
+    {file = "awscrt-0.38.3-cp310-cp310-musllinux_1_1_aarch64.whl", hash = "sha256:bf70d81351832daedbf6777c56ba35060725cc5d2f7fee2d580c691725a135fc"},
+    {file = "awscrt-0.38.3-cp310-cp310-musllinux_1_1_x86_64.whl", hash = "sha256:807059581e568821182eb31725a4773c099ec3fa89a51c13d7f222d73b059253"},
+    {file = "awscrt-0.38.3-cp310-cp310-win32.whl", hash = "sha256:4b37e647fb7c3a90e15d623a73a1b08ac4652b1ddd7dcab0d7906404c52a3825"},
+    {file = "awscrt-0.38.3-cp310-cp310-win_amd64.whl", hash = "sha256:b7c193e8199191d7ed27915bf4194e8d8b08a464ecd4edd4d032fc81e5b9aba8"},
+    {file = "awscrt-0.38.3-cp311-abi3-macosx_10_15_universal2.whl", hash = "sha256:343a2e9748adf997fa0b1b18a5595603352a10957c7e8d79e5d9fb1a03c0003a"},
+    {file = "awscrt-0.38.3-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51b5ad30e5fa90ff076424659c11fbcf5b68c0a56188886fddabab3bbc36b4ce"},
+    {file = "awscrt-0.38.3-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d20ca1fb90d56e20f31b2014f3339e895149e699cc09628e3159698eec2e1d08"},
+    {file = "awscrt-0.38.3-cp311-abi3-musllinux_1_1_aarch64.whl", hash = "sha256:885274870a0e0065bdf851fa70d1b0df10d878c6a4df769ba06a06eeb73770f5"},
+    {file = "awscrt-0.38.3-cp311-abi3-musllinux_1_1_x86_64.whl", hash = "sha256:fb535679ce4851a8cb5ea2ccf788c8da502aa76f51bd97ffd38ca0bd1763d8bb"},
+    {file = "awscrt-0.38.3-cp311-abi3-win32.whl", hash = "sha256:77b6f5e0483664043386957b04810abe7c2830d4c400c70322e8e7a13bb4d8de"},
+    {file = "awscrt-0.38.3-cp311-abi3-win_amd64.whl", hash = "sha256:06bcdc0416ab444c5556679f0d403a266d681450e6f0fc1504938c185881ef4c"},
+    {file = "awscrt-0.38.3-cp313-abi3-macosx_10_15_universal2.whl", hash = "sha256:babeccce3ab1c1722ef4b74a4390b3360227f196660f42b2478aaf9ea64b4717"},
+    {file = "awscrt-0.38.3-cp313-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4bf6952d3da99fea2c5bc7643dedfaed2d651bf6138c4ac62ca8843790576416"},
+    {file = "awscrt-0.38.3-cp313-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d05b677f744bf1342c2c27fd667f4d47a66a97b25c1a9b3700c7225bddf47644"},
+    {file = "awscrt-0.38.3-cp313-abi3-musllinux_1_1_aarch64.whl", hash = "sha256:725f78e13016a3b44cf96a841f770caf519731ae8eae7209907c800d939a2658"},
+    {file = "awscrt-0.38.3-cp313-abi3-musllinux_1_1_x86_64.whl", hash = "sha256:63631a8ad8fbcc5f6f330aa1ddf4fc7b81193609a082cfddc1f16746d5d77d1f"},
+    {file = "awscrt-0.38.3-cp313-abi3-win32.whl", hash = "sha256:f1f6f7a825a373dbaaee528b2ff132a5ecc22efe2a70cff4d2a4e231b629143f"},
+    {file = "awscrt-0.38.3-cp313-abi3-win_amd64.whl", hash = "sha256:797aec651395e451e2d7b8000fa436ef071674ae118b137053963125950d43ac"},
+    {file = "awscrt-0.38.3-cp313-cp313t-macosx_10_15_universal2.whl", hash = "sha256:97764289cc208cc378382bfb5785aa6ee1f067f855271b18b7501de71065a2a6"},
+    {file = "awscrt-0.38.3-cp313-cp313t-musllinux_1_1_aarch64.whl", hash = "sha256:7bc52e1e85f70206ffe376f30a589944876535f427596ddffae49b5032dca3bd"},
+    {file = "awscrt-0.38.3-cp313-cp313t-musllinux_1_1_x86_64.whl", hash = "sha256:34a6e191a1f9565cbe470f05cb78a3ff1e4daf037b96a2cfb2699717b32abc06"},
+    {file = "awscrt-0.38.3-cp313-cp313t-win32.whl", hash = "sha256:6184c432d223c31213e87d95fa27432a688436340135a3b8e9917d69ea552f82"},
+    {file = "awscrt-0.38.3-cp313-cp313t-win_amd64.whl", hash = "sha256:627eaca9227cf6b515ed61ad6f773f3d3c39749df0f1b349d0bd863b09202be6"},
+    {file = "awscrt-0.38.3-cp314-cp314t-macosx_10_15_universal2.whl", hash = "sha256:4d8711b46564ecc8c3e0afbb7a974a0fd5a0975a3b4ab4ffc108d47b093d6c65"},
+    {file = "awscrt-0.38.3-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:8721b5b4050a60528a8d7ca5f4ef784a6ad76b78d37aeba1b336bf35f0e79805"},
+    {file = "awscrt-0.38.3-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e01e1fddcd210d7c3fe3b1c76542195f2f22de39f1d5b257a8f6a8d138b2310b"},
+    {file = "awscrt-0.38.3-cp314-cp314t-win32.whl", hash = "sha256:9ed64dea0f603155c09badfa9f658b1e04076a034adaba54c2818a065e6339ff"},
+    {file = "awscrt-0.38.3-cp314-cp314t-win_amd64.whl", hash = "sha256:680273282e291f2914ce706cb33bed75411af8a30c91ccd03836d60c1a897b5e"},
+    {file = "awscrt-0.38.3-cp315-abi3t-macosx_10_15_universal2.whl", hash = "sha256:bf600ea2aac6ba4e25ca93cdd5c349147309c767f2c9c5a5518b7f1b01247758"},
+    {file = "awscrt-0.38.3-cp315-abi3t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2e437240d6a70a0dda48b1239e63dedc296f448e6b49f5c0487b51b5187d4a52"},
+    {file = "awscrt-0.38.3-cp315-abi3t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:794fd83899e80cb6823783c4569534f7f17bf27e9a4ea4b96df2ffd52c2d8e20"},
+    {file = "awscrt-0.38.3-cp315-abi3t-win32.whl", hash = "sha256:9d1c951d86592aad88334386ade1834d94efae17f0544a735a28cbed0993fcf0"},
+    {file = "awscrt-0.38.3-cp315-abi3t-win_amd64.whl", hash = "sha256:d71e08dbe6ed7e366d1c59f17b02d73e2e39969f3bbc4a06c518d4fc17492e81"},
+    {file = "awscrt-0.38.3-cp38-cp38-macosx_10_15_x86_64.whl", hash = "sha256:6d4769c168cbeef3da2ec19e3d3f13b00f30ad7d47a2a4bd1ee6d630c8f8ab21"},
+    {file = "awscrt-0.38.3-cp38-cp38-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:185b556e353801875e3b5779b936488182dc72104562b77705fed8c7618b0966"},
+    {file = "awscrt-0.38.3-cp38-cp38-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:deb25b7a8f78dec3a7e9bedb447890f27c0c38a5c9418ddd3671fa5bbc1301b4"},
+    {file = "awscrt-0.38.3-cp38-cp38-musllinux_1_1_aarch64.whl", hash = "sha256:2f19ae68605c29857648effaf06c48e0a2a4950a26803a03c597fc24d6a184f1"},
+    {file = "awscrt-0.38.3-cp38-cp38-musllinux_1_1_x86_64.whl", hash = "sha256:5bb9fa5aa0879d0de9b36d614ffdd6100465dd4ba71bedab338ecb727f216b3d"},
+    {file = "awscrt-0.38.3-cp38-cp38-win32.whl", hash = "sha256:84b72f2c6a0782e77f48e247a10512a44a0d3bae5e06e77f24926e6a12ac8085"},
+    {file = "awscrt-0.38.3-cp38-cp38-win_amd64.whl", hash = "sha256:a34cc0600d6cdd37e4512648dbb18354bb637ac7e689b4476b2ad9b85d397ab4"},
+    {file = "awscrt-0.38.3-cp39-cp39-macosx_10_15_universal2.whl", hash = "sha256:c08c5c08980937c787de4427a989b6e5b265798efdbab96fb9735e8a4ba421f9"},
+    {file = "awscrt-0.38.3-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:8d4c04f4bbc8cf934fbb60f250d4655fddc3870d9af3931afe6b54d6db3deac5"},
+    {file = "awscrt-0.38.3-cp39-cp39-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0c8afcc5e274755ef49d89d756fdfb31b5de6eedeb8563a5ef5af8c75d1a1038"},
+    {file = "awscrt-0.38.3-cp39-cp39-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:7c24c5b3941202a7fbcb044c36e0dbd567953a563d91fc1a06e8580c6a9bc20e"},
+    {file = "awscrt-0.38.3-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:2fb04a3c5ccc8fe25e23505ee8609a04d988ebdcf6bb44325ca79c291b66514f"},
+    {file = "awscrt-0.38.3-cp39-cp39-musllinux_1_1_aarch64.whl", hash = "sha256:886dd440b41fd3cc0251d6c7fe9b80c2a48ea758a753a579cec40801d383eb51"},
+    {file = "awscrt-0.38.3-cp39-cp39-musllinux_1_1_x86_64.whl", hash = "sha256:ca27358659ffefba115385809bb86e2b65b42ae0d696d422e153a3c4718e71d5"},
+    {file = "awscrt-0.38.3-cp39-cp39-win32.whl", hash = "sha256:e6ce3c67f6ec3b44f638bf7b40436db69b3d05ad50769dba257527473e23f4b3"},
+    {file = "awscrt-0.38.3-cp39-cp39-win_amd64.whl", hash = "sha256:6c7650444b24d734b8080749f7ffbd86523212cea1fd493027d813ec6133b4a4"},
+    {file = "awscrt-0.38.3.tar.gz", hash = "sha256:0c9ba8bcd504aec7a7fd1dadd7055e832ef5d9306896954c14ed36814a4a4e91"},
+]
+
+[package.extras]
+dev = ["autopep8 (>=2.3.1)", "build (>=1.2.2)", "h2 (==4.1.0)", "sphinx (>=7.2.6,<7.3) ; python_version >= \"3.9\"", "websockets (>=13.1)"]
+
+[[package]]
 name = "babel"
 version = "2.19.0"
 description = "Internationalization utilities"
@@ -312,7 +378,10 @@ files = [
 ]
 
 [package.dependencies]
-botocore = ">=1.45.11,<1.46.0"
+botocore = [
+    {version = ">=1.45.11,<1.46.0"},
+    {version = ">=1.21.0,<2.0a0", extras = ["crt"], optional = true, markers = "extra == \"crt\""},
+]
 jmespath = ">=0.7.1,<2.0.0"
 s3transfer = ">=0.19.0,<0.20.0"
 
@@ -332,6 +401,7 @@ files = [
 ]
 
 [package.dependencies]
+awscrt = {version = "0.38.3", optional = true, markers = "extra == \"crt\""}
 jmespath = ">=0.7.1,<2.0.0"
 python-dateutil = ">=2.1,<5"
 urllib3 = ">=1.25.4,!=2.2.0,<3"
@@ -4500,4 +4570,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "af34654544c2b2ed349faec65e01f10ad818a613b1d0438283f7ba766eedad37"
+content-hash = "6e082b161d8437dfbb05ff319b4aa7fee2a8f6bfb265e14e65cd1d6d7ed1c3de"
