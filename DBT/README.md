@@ -38,7 +38,8 @@ python -m poetry -P ../Flows run sqlfluff lint models tests
 | `int_clothing_reviews_for_ai` (view) | review with text | The text that AI models label |
 | `stg_claude_review_labels` (view) | labeled review and prompt version | Checking failures and token use |
 | `fct_clothing_review_labels` | labeled review | Questions about sentiment, topics and sizing |
-| `agg_clothing_review_labels_by_rating` | star rating | Checking the labels against the ratings |
+| `agg_clothing_review_labels_by_rating` | star rating | What drives low and high ratings, and checking the labels |
+| `agg_clothing_review_labels_by_product` | product (`clothing_id`) | Products that run small or large |
 | `clothing_review_expected_labels` (seed) | review | The right answers for 100 reviews |
 | `agg_review_label_accuracy` | version of the instructions and review group | Measuring whether a change to the instructions helped |
 | `int_cortex_review_labels` (off, never run) | labeled review | The same labels from Snowflake Cortex |

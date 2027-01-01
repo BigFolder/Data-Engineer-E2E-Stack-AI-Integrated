@@ -28,7 +28,7 @@ Dotted lines are planned.
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
 | [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3, then builds and tests the dbt models | Working against the deployed infrastructure |
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
-| AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | Tried on 100 reviews in dev |
+| AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
 | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
 | AI: RAG and text-to-SQL | | Planned |
 
@@ -38,16 +38,28 @@ A Prefect flow sends reviews to Claude Haiku 5.5 in batches and saves the labels
 the reviews. It only spends money when told to, stops above a cost limit, and never pays for the same review
 twice. See [Flows/README.md](Flows/README.md#label-the-reviews-with-claude).
 
-So far 100 reviews are labeled, in about two minutes for $0.007. At that rate, all 22,641 reviews with text
-would cost about $1.63. Claude did not see the star ratings, so they serve as a rough check:
+All 22,641 reviews with text went through it for **$1.60**, tests included. The full run took 16 minutes. Four
+reviews got no labels because Claude's answer ran too long. Claude did not see the star ratings, so they serve
+as a rough check:
 
 | Stars | Reviews | Positive | Mixed | Negative |
 |---|---|---|---|---|
-| 5 | 54 | 52 | 2 | 0 |
-| 4 | 21 | 11 | 10 | 0 |
-| 3 | 13 | 1 | 8 | 4 |
-| 2 | 11 | 0 | 1 | 10 |
-| 1 | 1 | 0 | 0 | 1 |
+| 5 | 12,537 | 95% | 5% | 0.3% |
+| 4 | 4,907 | 53% | 42% | 5% |
+| 3 | 2,823 | 3% | 54% | 43% |
+| 2 | 1,549 | 0.2% | 24% | 76% |
+| 1 | 821 | 1% | 10% | 88% |
+
+### What the labels show
+
+- **Fit drives bad reviews.** It is the main topic of 53% of 1 and 2-star reviews, and quality of 29%. Happy
+  reviews are mostly about style (46%).
+- **Some products need a size note.** 40% of the reviews of jeans 1038 say they run large, and 30% of those of
+  jeans 1030 say they run small. Both average more than 4 stars, so the ratings do not show it.
+- **Some 1-star reviews are probably mistakes.** Nine of them read as positive, such as "Love this top! it's
+  pretty, unique and well made". All nine reviewers also recommend the product.
+
+A plain keyword search for phrases such as "runs large" and "size up" points to the same products.
 
 Two examples:
 

@@ -243,7 +243,8 @@ models:
   - name: agg_clothing_review_labels_by_rating
     description: >
       One row per star rating, with how many labeled reviews the AI model called positive, mixed or
-      negative. A rough check of the labels: high ratings should mostly be positive, and low ones negative.
+      negative, and what they were mostly about. Use it to see what drives low or high ratings, and as a
+      rough check of the labels: high ratings should mostly be positive, and low ones negative.
     columns:
       - name: rating
         description: Stars the reviewers gave, from 1 (worst) to 5 (best).
@@ -258,6 +259,54 @@ models:
         description: Number of them labeled mixed.
       - name: negative_count
         description: Number of them labeled negative.
+      - name: fit_topic_count
+        description: Number of them that are mostly about fit.
+      - name: quality_topic_count
+        description: Number of them that are mostly about quality.
+      - name: style_topic_count
+        description: Number of them that are mostly about style.
+      - name: comfort_topic_count
+        description: Number of them that are mostly about comfort.
+      - name: price_topic_count
+        description: Number of them that are mostly about price.
+      - name: other_topic_count
+        description: Number of them that are mostly about something else.
+
+  - name: agg_clothing_review_labels_by_product
+    description: >
+      One row per product with labeled reviews, with the AI model's view of sentiment, sizing and quality.
+      Use it to find products that run small or large. Most products have very few reviews, so require a
+      minimum labeled_review_count such as 50 when ranking, and read some reviews before acting.
+    columns:
+      - name: clothing_id
+        description: Number that identifies the product. The dataset has no product names.
+        data_tests:
+          - unique
+          - not_null
+      - name: department_name
+        description: Department of the product, such as Tops or Dresses.
+      - name: class_name
+        description: Most detailed category of the product, such as Knits or Jeans.
+      - name: labeled_review_count
+        description: Number of the product's reviews that were labeled.
+      - name: average_rating
+        description: Average stars of those reviews, from 1 (worst) to 5 (best).
+      - name: positive_count
+        description: Number of them labeled positive.
+      - name: mixed_count
+        description: Number of them labeled mixed.
+      - name: negative_count
+        description: Number of them labeled negative.
+      - name: runs_small_count
+        description: Number of them that say the product runs small.
+      - name: runs_small_percentage
+        description: Percentage of them that say the product runs small, from 0 to 100.
+      - name: runs_large_count
+        description: Number of them that say the product runs large.
+      - name: runs_large_percentage
+        description: Percentage of them that say the product runs large, from 0 to 100.
+      - name: quality_complaint_count
+        description: Number of them that are mostly about quality and are mixed or negative.
 
   - name: agg_review_label_accuracy
     description: >
