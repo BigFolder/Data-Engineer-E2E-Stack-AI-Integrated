@@ -22,6 +22,7 @@
     "only what is there. Base every label on what the review says, not on what is usual for such",
     "products.",
 ] | join(' ') %}
+{% set sentiment_rule = 'Overall opinion. Mixed if real praise and real criticism balance.' %}
 {% set topic_rule = [
     "What decided the reviewer''s opinion, or else what most of the review is about.",
     "fit: size, length, or how it sits on the body. quality: fabric, construction or wear.",
@@ -89,7 +90,7 @@ labeled as (
                         'sentiment': {
                             'type': 'string',
                             'enum': ['positive', 'mixed', 'negative'],
-                            'description': 'Overall opinion. Mixed if real praise and real criticism balance.'
+                            'description': '{{ sentiment_rule }}'
                         },
                         'main_topic': {
                             'type': 'string',
