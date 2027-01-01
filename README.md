@@ -155,7 +155,8 @@ usually says it, but in testing it once still called something "the most common 
 Every change Claude Code makes here takes the same path, set out in [CLAUDE.md](CLAUDE.md):
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"rankSpacing": 25}}}%%
+flowchart TD
     ask[Person asks] --> branch[Claude creates a branch]
     branch -->|an agent fits| agent[Agent does the work]
     branch -->|none fits| self[Claude does the work]
