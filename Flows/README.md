@@ -15,9 +15,9 @@ python -m poetry run ruff check .
 
 ## Layout
 
-- `src/flows/pipelines/`: one module per pipeline, holding the flow and the tasks only it uses
-- `src/flows/tasks/`: tasks used by two or more pipelines
-- `src/flows/classes/`: reusable plain Python classes, such as a Snowflake connection or an S3 loader
+- `src/flows/pipelines/`: one module per pipeline, holding the flow and its tasks
+- `src/flows/classes/`: all code shared by pipelines, such as a Snowflake connection, an S3 loader or retry
+  settings
 - `tests/`: pytest tests
 
 Add a dependency with `python -m poetry add <package>`, and commit `poetry.lock` with it.
@@ -42,6 +42,30 @@ or rejected SQL, fail straight away.
 To load another CSV, define a `CsvTable` as in `pipelines/clothing_reviews.py`.
 
 You may see warnings about `credentials-login` from `snowflake.connector`. They are harmless.
+
+## Label the reviews with Claude
+
+Claude reads each review and returns its sentiment, main topic, sizing complaint and a one-sentence summary.
+Needs the clothing reviews loaded as above, and `ANTHROPIC_API_KEY` in `.env`.
+
+This costs money, so without `--submit` it only shows an estimate:
+
+```
+python -m poetry run python -m flows.pipelines.label_reviews --limit 50
+python -m poetry run python -m flows.pipelines.label_reviews --limit 50 --submit
+```
+
+- **Limits:** it labels at most 50 reviews, and stops if the estimate is above $0.10. Raise these with
+  `--limit` and `--max-cost`. The estimate is not a guarantee, so set a spending limit in the Claude Console
+  as well.
+- **Never pays twice:** reviews already labeled with the same text, model and instructions are skipped. If a
+  run is interrupted, the next one collects the batch that was already paid for.
+- **Changing the instructions or labels** makes every review count as new, because old and new labels cannot
+  be compared.
+- **Batches:** requests go through the Message Batches API at half price. Most finish within an hour, but it
+  can take up to 24.
+
+The labels are saved in `RAW.CLAUDE_REVIEW_LABELS`, and the flow then builds the dbt models that use them.
 
 ## Snowflake credentials
 

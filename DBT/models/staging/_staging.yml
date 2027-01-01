@@ -14,8 +14,56 @@ sources:
             description: Row number in the CSV file, starting at 0.
             data_tests:
               - not_null
+      - name: claude_review_labels
+        description: >
+          Labels that Claude gave the reviews, saved by the label-reviews flow. One row per review that was
+          paid for, including those without usable labels.
 
 models:
+  - name: stg_claude_review_labels
+    description: >
+      One row per review, text, model and prompt version that Claude was paid to label. Use
+      fct_clothing_review_labels for analysis.
+    columns:
+      - name: review_id
+        description: Number of the labeled review.
+        data_tests:
+          - not_null
+      - name: input_hash
+        description: Hash of the text that was labeled.
+        data_tests:
+          - not_null
+      - name: status
+        description: >
+          ok if the labels are usable. Otherwise the reason there are none, such as refusal or max_tokens.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ok]
+              config:
+                severity: warn  # A few unusable answers are expected in a large run
+      - name: sentiment
+        description: Overall opinion of the product, either positive, mixed or negative.
+      - name: main_topic
+        description: What the review is mostly about.
+      - name: sizing_issue
+        description: Whether the item runs small or large, according to the review.
+      - name: summary
+        description: Summary of the review in one sentence.
+      - name: input_tokens
+        description: Tokens sent to Claude for this review.
+      - name: output_tokens
+        description: Tokens Claude returned for this review, including its thinking.
+      - name: model_name
+        description: Claude model that gave the labels.
+      - name: prompt_version
+        description: Hash of the instructions, labels and settings that were used.
+      - name: batch_id
+        description: Claude batch that the labels came from.
+      - name: labeled_at
+        description: When the labels were saved.
+
   - name: stg_clothing_reviews
     description: >
       One row per customer review of a clothing product, cleaned. If a review was loaded more than once,

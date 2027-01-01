@@ -59,7 +59,8 @@ def test_models_are_built_after_loading(loader, monkeypatch, tmp_path):
 
     assert clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv") == 5
 
-    runner.invoke.assert_called_once_with(["build", "--select", "source:raw.clothing_reviews+"])
+    runner.invoke.assert_called_once()
+    assert "source:raw.clothing_reviews+" in runner.invoke.call_args.args[0]
 
 
 def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_path):

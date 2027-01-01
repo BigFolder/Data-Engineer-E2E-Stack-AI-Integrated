@@ -1,0 +1,42 @@
+version: 2
+
+seeds:
+  - name: clothing_review_expected_labels
+    description: >
+      The right answers for 100 reviews, for measuring how well an AI model labels them. Written by Claude
+      Opus 5.6 while building this repo, not by a person, so treat them as a second opinion. The answers
+      for the unseen group were committed before the model being measured had labeled those reviews. The
+      answers for the tuning group were written after reading its first labels, so they favor those.
+      A sizing issue counts if the reviewer says so, needed or advises another size than usual, or found
+      their usual size too big or small overall. Length, cut or one loose part alone do not count.
+    config:
+      column_types:
+        review_id: number
+        also_accepted_topic: varchar
+    columns:
+      - name: review_id
+        description: Number of the review. Joins to fct_clothing_reviews.
+        data_tests:
+          - unique
+          - not_null
+      - name: review_group
+        description: >
+          tuning if the instructions were improved by looking at this review, unseen if they were not.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [tuning, unseen]
+      - name: expected_main_topic
+        description: What the review is mostly about.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [fit, quality, style, comfort, price, other]
+      - name: also_accepted_topic
+        description: A second topic that is also right, for reviews with no single main topic. Can be null.
+      - name: expected_sizing_issue
+        description: Whether the item runs small or large according to the review, or none.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [runs_small, runs_large, none]

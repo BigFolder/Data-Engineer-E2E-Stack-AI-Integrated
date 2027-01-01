@@ -17,6 +17,9 @@ python -m poetry run python -m flows.tools.run_dbt build
 
 The `clothing-reviews` flow in `Flows/` also builds these models after loading new data.
 
+The models of Claude's labels need the tables that the `label-reviews` flow creates. Run that flow once first,
+without `--submit` if you only want the tables, or add `--exclude source:raw.claude_review_labels+`.
+
 To check the SQL style, run this from `DBT/`. Use `fix` instead of `lint` to correct most problems:
 
 ```
@@ -32,6 +35,15 @@ python -m poetry -P ../Flows run sqlfluff lint models tests
 | `agg_clothing_reviews_by_department` | department | Dashboards |
 | `agg_clothing_reviews_by_product` | product (`clothing_id`) | Dashboards. Most products have only a few reviews |
 
+| `int_clothing_reviews_for_ai` (view) | review with text | The text that AI models label |
+| `stg_claude_review_labels` (view) | labeled review and prompt version | Checking failures and token use |
+| `fct_clothing_review_labels` | labeled review | Questions about sentiment, topics and sizing |
+| `agg_clothing_review_labels_by_rating` | star rating | Checking the labels against the ratings |
+| `clothing_review_expected_labels` (seed) | review | The right answers for 100 reviews |
+| `agg_review_label_accuracy` | version of the instructions and review group | Measuring whether a change to the instructions helped |
+| `int_cortex_review_labels` (off, never run) | labeled review | The same labels from Snowflake Cortex |
+| `agg_claude_vs_cortex_labels` (off, never run) | pair of AI models | How often the two agree |
+
 Every column is described in the YAML files. dbt also saves the descriptions as comments in Snowflake.
 
 To get the reviews that have text:
@@ -40,6 +52,16 @@ To get the reviews that have text:
 select review_id, review_title, review_text
 from fct_clothing_reviews
 where has_review_text
+```
+
+## Snowflake Cortex version
+
+`int_cortex_review_labels` does the same labeling inside Snowflake with `ai_complete`. **It has been written but
+never run**, because Snowflake blocks AI functions on trial accounts. On a paid account this turns it on, and
+spends money on at most 50 new reviews per run:
+
+```
+python -m poetry run python -m flows.tools.run_dbt build --select int_cortex_review_labels+ --vars "cortex_enabled: true"
 ```
 
 ## Cleaning decisions

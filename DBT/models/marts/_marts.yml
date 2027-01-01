@@ -170,7 +170,151 @@ models:
                 min_value: 0
                 max_value: 100
 
+  - name: fct_clothing_review_labels
+    description: >
+      One row per review that an AI model (Claude) has read and labeled, with its sentiment, main topic,
+      sizing complaint and a summary. Labels can be wrong. Only some reviews may be labeled, so use
+      percentages of this table rather than counts to describe all reviews.
+    columns:
+      - name: review_id
+        description: Unique number of the review. Joins to fct_clothing_reviews.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_clothing_reviews')
+                field: review_id
+      - name: clothing_id
+        description: Number of the product that was reviewed.
+        data_tests:
+          - not_null
+      - name: department_name
+        description: Product department, such as Tops or Dresses. Unknown if the source does not say.
+        data_tests:
+          - not_null
+      - name: class_name
+        description: >
+          Most detailed product category, such as Knits or Jeans. Unknown if the source does not say.
+        data_tests:
+          - not_null
+      - name: rating
+        description: Stars the reviewer gave, from 1 (worst) to 5 (best). The AI model did not see this.
+        data_tests:
+          - not_null
+      - name: sentiment
+        description: >
+          Overall opinion of the product in the text, either positive, mixed or negative. Mixed means that
+          praise and criticism balance.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [positive, mixed, negative]
+      - name: main_topic
+        description: >
+          What the review is mostly about: fit (including sizing and length), quality, style, comfort, price
+          or other.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [fit, quality, style, comfort, price, other]
+      - name: sizing_issue
+        description: >
+          runs_small or runs_large if the reviewer found the item smaller or larger than expected for its
+          size. none if it was true to size, or the review does not say.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [runs_small, runs_large, none]
+      - name: summary
+        description: Summary of the review in one sentence, written by the AI model.
+        data_tests:
+          - not_null
+      - name: model_name
+        description: AI model that gave the labels.
+      - name: prompt_version
+        description: Version of the instructions the AI model was given.
+      - name: labeled_at
+        description: When the review was labeled. This is not the date of the review.
+
+  - name: agg_clothing_review_labels_by_rating
+    description: >
+      One row per star rating, with how many labeled reviews the AI model called positive, mixed or
+      negative. A rough check of the labels: high ratings should mostly be positive, and low ones negative.
+    columns:
+      - name: rating
+        description: Stars the reviewers gave, from 1 (worst) to 5 (best).
+        data_tests:
+          - unique
+          - not_null
+      - name: labeled_review_count
+        description: Number of labeled reviews with this rating.
+      - name: positive_count
+        description: Number of them labeled positive.
+      - name: mixed_count
+        description: Number of them labeled mixed.
+      - name: negative_count
+        description: Number of them labeled negative.
+
+  - name: agg_review_label_accuracy
+    description: >
+      One row per AI model, version of its instructions and group of reviews, with how many labels match
+      the expected ones. Use the unseen group to judge a version, because the instructions were not
+      improved on those reviews.
+    columns:
+      - name: model_name
+        description: AI model that gave the labels.
+      - name: prompt_version
+        description: Version of the instructions. Use first_labeled_at to put versions in order.
+      - name: review_group
+        description: tuning or unseen. See clothing_review_expected_labels.
+        data_tests:
+          - not_null
+      - name: review_count
+        description: Number of reviews compared.
+      - name: right_topic_count
+        description: Number whose main topic is the expected one, or the other accepted one.
+      - name: right_sizing_count
+        description: Number whose sizing issue is the expected one.
+      - name: short_summary_count
+        description: Number whose summary has at most 20 words, as instructed.
+      - name: first_labeled_at
+        description: When this version first labeled a review of this group.
+
+  - name: agg_claude_vs_cortex_labels
+    description: >
+      How often Claude and Snowflake Cortex gave the same label to the same review. Off by default, like the
+      Cortex model it reads.
+    columns:
+      - name: compared_review_count
+        description: Number of reviews labeled by both.
+
 unit_tests:
+  - name: test_fct_clothing_review_labels_keeps_latest_usable
+    description: Keeps the newest usable labels of the current text only.
+    model: fct_clothing_review_labels
+    given:
+      - input: ref('stg_claude_review_labels')
+        rows:
+          - {review_id: 1, input_hash: a, status: ok, sentiment: mixed, labeled_at: "2026-01-01"}
+          - {review_id: 1, input_hash: a, status: ok, sentiment: positive, labeled_at: "2026-01-02"}
+          - {review_id: 1, input_hash: a, status: refusal, sentiment: null, labeled_at: "2026-01-03"}
+          - {review_id: 2, input_hash: old, status: ok, sentiment: negative, labeled_at: "2026-01-01"}
+      - input: ref('int_clothing_reviews_for_ai')
+        rows:
+          - {review_id: 1, input_hash: a}
+          - {review_id: 2, input_hash: new}
+      - input: ref('fct_clothing_reviews')
+        rows:
+          - {review_id: 1, rating: 5}
+          - {review_id: 2, rating: 1}
+    expect:
+      rows:
+        - {review_id: 1, rating: 5, sentiment: positive}
+
   - name: test_fct_clothing_reviews_flags_possible_duplicates
     description: Flags later copies of a review, also when it has no text, but not similar reviews.
     model: fct_clothing_reviews
