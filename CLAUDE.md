@@ -13,7 +13,7 @@ only has a dev environment.
 4. **Commit and push the branch.** Stage files by name, and look at what is staged: nothing private may be in
    it, and screenshots count too.
 5. **Hand over.** Give the user the link to open the pull request, with a title and a description in blocks they
-   can copy: `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>`. They review and merge it.
+   can copy, and include the proof described below: `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>`. They review and merge it.
 
 Never commit to `main`, push to it, merge a pull request or force-push. Before adding to a branch, run
 `git fetch` and check that it is not merged yet. If it is, start a new one.
@@ -47,6 +47,22 @@ GitHub runs these on every pull request. Run the ones for the folders you change
 
 These need no accounts. The dbt data tests need Snowflake. Run them from `Flows/` for the models you changed:
 `python -m poetry run python -m flows.tools.run_dbt build --select <model>+`.
+
+## Proof
+
+Show in the pull request description that the change works, with what really happened in this version of it:
+
+- **Command output,** such as a dbt build or a flow run: the end of the real output, with the result of every
+  model and test. Cut lines if needed and say so, but never retype or reword them. Put it in a section that
+  opens on a click: `<details><summary>dbt build in dev: 10 of 10 passed</summary>`, a blank line, a code block,
+  and `</details>`.
+- **Something visible,** such as the chatbot page or the Prefect UI: a real screenshot, if you have a browser
+  tool. Save it outside the repo and give the user its full path, so they can drag it into the pull request.
+  Ask them for screenshots of Snowflake and AWS, which need their login.
+- **Numbers:** say how they were checked, such as a separate query on the source table.
+- **What was not run:** say so, and why. Never present an older or expected result as a new one.
+
+Look for private details in all of it first. The pull request is public.
 
 ## Ask the user first
 
