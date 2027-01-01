@@ -67,6 +67,28 @@ python -m poetry run python -m flows.pipelines.label_reviews --limit 50 --submit
 
 The labels are saved in `RAW.CLAUDE_REVIEW_LABELS`, and the flow then builds the dbt models that use them.
 
+## Ask questions in plain English
+
+A text-to-SQL chatbot: you type a question, Claude writes the SQL, Snowflake runs it, and you get the answer
+with the SQL it used. Needs the dbt models built, `ANTHROPIC_API_KEY`, and the `CHATBOT_SNOWFLAKE_*` settings
+in `.env`.
+
+```
+python -m poetry run python -m flows.tools.chat
+python -m poetry run python -m flows.tools.chat "Which products run small?"
+```
+
+- **Read-only:** its Snowflake login can read the finished tables in `ANALYTICS` and nothing else. The code
+  also refuses anything but a single read-only statement.
+- **Knows the tables from dbt:** it reads the table and column descriptions that dbt saves in Snowflake, so
+  improving a description in `DBT/` improves the chatbot.
+- **Limits:** 5 queries per question, 60 seconds per query, and $0.50 per conversation, which `--max-cost`
+  changes. Every answer shows what it cost.
+- **Data leaves Snowflake:** the rows a query returns are sent to the Claude API.
+
+`flows.tools.evaluate_chatbot` scores it on 13 questions whose right answers come from SQL written by hand.
+Three of them cannot be answered, to check that it says so. Running it costs money.
+
 ## Snowflake credentials
 
 `SnowflakeConnection` uses key-pair authentication and finds its settings in one of two places.

@@ -1,6 +1,7 @@
 """Snowflake connection using key-pair authentication."""
 
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,6 +12,9 @@ import snowflake.connector
 from dotenv import load_dotenv
 
 DEFAULT_PREFIX = "SNOWFLAKE"
+
+READ_ONLY_STARTS = ("select", "with", "show", "describe", "desc", "explain")
+_COMMENTS = re.compile(r"\A(\s+|--[^\n]*(\n|\Z)|/\*.*?\*/)*", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -30,7 +34,8 @@ class SnowflakeSettings:
     def load(cls, prefix: str = DEFAULT_PREFIX) -> Self:
         """Use Parameter Store if <prefix>_PARAMETER_PATH is set, otherwise use .env.
 
-        The prefix selects the login: SNOWFLAKE for the flows, DBT_SNOWFLAKE for dbt.
+        The prefix selects the login: SNOWFLAKE for the flows, DBT_SNOWFLAKE for dbt and
+        CHATBOT_SNOWFLAKE for the chatbot.
         """
         load_dotenv()
         path = os.getenv(f"{prefix}_PARAMETER_PATH")
@@ -110,9 +115,12 @@ class SnowflakeConnection:
             self._connection = None
 
     def query(
-        self, sql: str, params: Sequence[Any] | Mapping[str, Any] | None = None
+        self,
+        sql: str,
+        params: Sequence[Any] | Mapping[str, Any] | None = None,
+        max_rows: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Run one statement and return its rows as dictionaries.
+        """Run one statement and return its rows, or the first max_rows, as dictionaries.
 
         Pass values through params, never by formatting them into the SQL.
         """
@@ -120,4 +128,12 @@ class SnowflakeConnection:
             raise RuntimeError("Use SnowflakeConnection in a 'with' block")
         with self._connection.cursor(snowflake.connector.DictCursor) as cursor:
             cursor.execute(sql, params)
-            return cursor.fetchall()
+            return cursor.fetchall() if max_rows is None else cursor.fetchmany(max_rows)
+
+
+def check_read_only(sql: str) -> None:
+    """Refuse statements that could change data. Snowflake itself refuses several at once."""
+    words = _COMMENTS.sub("", sql, count=1).split(maxsplit=1)
+    first_word = words[0].lower() if words else ""
+    if first_word not in READ_ONLY_STARTS:
+        raise ValueError(f"Only read-only queries are allowed, not {first_word or 'nothing'!r}")

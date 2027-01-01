@@ -1,6 +1,6 @@
 import pytest
 
-from flows.tools.query import check_read_only
+from flows.classes.snowflake import check_read_only
 
 
 @pytest.mark.parametrize(

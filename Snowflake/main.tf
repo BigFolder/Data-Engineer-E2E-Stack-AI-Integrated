@@ -5,8 +5,9 @@ locals {
   }
 
   # Snowflake wants the keys without their BEGIN and END lines or line breaks.
-  flows_public_key = replace(file(pathexpand(var.flows_public_key_path)), "/-----[^-]+-----|\\s/", "")
-  dbt_public_key   = replace(file(pathexpand(var.dbt_public_key_path)), "/-----[^-]+-----|\\s/", "")
+  flows_public_key   = replace(file(pathexpand(var.flows_public_key_path)), "/-----[^-]+-----|\\s/", "")
+  dbt_public_key     = replace(file(pathexpand(var.dbt_public_key_path)), "/-----[^-]+-----|\\s/", "")
+  chatbot_public_key = replace(file(pathexpand(var.chatbot_public_key_path)), "/-----[^-]+-----|\\s/", "")
 }
 
 # Storage and compute

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates the Terraform, flows and dbt key pairs in ~/.snowflake/keys, outside this repo, and writes
+# Creates the Terraform, flows, dbt and chatbot key pairs in ~/.snowflake/keys, outside this repo, and writes
 # bootstrap.local.sql with the Terraform public key filled in. Never overwrites an existing key.
 set -euo pipefail
 umask 077
@@ -46,6 +46,7 @@ create_key() {
 create_key terraform
 create_key flows
 create_key dbt
+create_key chatbot
 
 public_key="$(grep -v -- '-----' "$keys/terraform.pub" | tr -d '\r\n')"
 sed "s|<PASTE TERRAFORM PUBLIC KEY>|$public_key|" "$here/bootstrap.sql" > "$here/bootstrap.local.sql"
