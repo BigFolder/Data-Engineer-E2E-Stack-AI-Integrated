@@ -26,7 +26,7 @@ def loader(monkeypatch):
 @flow
 def copy_only():
     # The real settings, without the waiting
-    return clothing_reviews.copy_into_snowflake.with_options(retry_delay_seconds=0)()
+    return clothing_reviews.copy_into_snowflake.with_options(retry_delay_seconds=0)("raw/x.csv", 5)
 
 
 def test_outage_is_retried_until_it_works(loader):
@@ -61,6 +61,26 @@ def test_models_are_built_after_loading(loader, monkeypatch, tmp_path):
 
     runner.invoke.assert_called_once()
     assert "source:raw.clothing_reviews+" in runner.invoke.call_args.args[0]
+
+
+@pytest.mark.parametrize("problem", ["check_file", "check_size"])
+def test_a_bad_file_is_never_uploaded(loader, monkeypatch, tmp_path, problem):
+    runner = MagicMock()
+    monkeypatch.setattr(clothing_reviews, "PrefectDbtRunner", lambda: runner)
+    getattr(loader, problem).side_effect = ValueError("bad file")
+
+    with pytest.raises(ValueError, match="bad file"):
+        clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv")
+
+    loader.upload.assert_not_called()
+    loader.load.assert_not_called()
+    runner.invoke.assert_not_called()
+
+
+def test_a_smaller_file_can_be_allowed(loader):
+    loader.check_file.return_value = 5
+    assert clothing_reviews.check_csv.fn("x.csv", allow_fewer_rows=True) == 5
+    loader.check_size.assert_not_called()
 
 
 def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_path):

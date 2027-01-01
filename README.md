@@ -215,6 +215,28 @@ To use it in your own copy, [create a token](https://github.com/settings/persona
 with **Pull requests: Read and write** and **Contents: Read-only**. Save it in an environment variable called
 `GITHUB_PAT`, never in a file in the repo, and change the repo name in `CLAUDE.md`.
 
+## When something goes wrong
+
+Three questions to ask of any pipeline, and the answers here:
+
+| Question | Answer |
+|---|---|
+| **What if it runs twice?** | The tables stay the same. A load replaces the rows of its own file in one transaction, the final tables are rebuilt with one row per review, and reviews that already have labels are not paid for again. |
+| **What if the data is bad?** | The flow refuses a file with other columns, too many empty values, repeated review numbers or far fewer rows than before, and uploads nothing. dbt then tests the values before it replaces the reviews table and its summaries. |
+| **How do you go back or reload?** | Run the flow with the file you want. Nothing depends on today's date. The reviews have no dates, so a file takes the place of a daily partition. |
+
+What it does not do yet:
+
+- **No check that data is recent,** because the one file never changes and there is no schedule.
+- **Some tests run after their table is replaced,** such as the one that compares the summaries with the reviews.
+  The flow fails, but the new table is already visible.
+- **The one-run-at-a-time limit only covers runs started in Prefect.** Two started in a terminal at the same time
+  are not stopped.
+- **Labels and search do not update with a new file** until their own flows run.
+
+Details are in [Flows/README.md](Flows/README.md#load-the-clothing-reviews) and
+[DBT/README.md](DBT/README.md#cleaning-decisions).
+
 ## Data
 
 [Women's E-Commerce Clothing Reviews](https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews)

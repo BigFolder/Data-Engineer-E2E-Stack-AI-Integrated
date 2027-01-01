@@ -46,8 +46,27 @@ python -m poetry run python -m flows.pipelines.clothing_reviews "<path to the CS
 
 The flow checks the file, uploads it to S3, copies it into `RAW.CLOTHING_REVIEWS`, and fails unless every
 row arrived exactly once. It then builds the dbt models that use the reviews and runs their tests, each as
-its own Prefect task. If any model or test fails, so does the flow. Running it again with the same file adds nothing. A file with different contents
-is added next to the old one, so `_SOURCE_FILE` and `_LOADED_AT` record where each row came from.
+its own Prefect task. If any model or test fails, so does the flow.
+
+**If it runs twice,** the tables stay the same. A load deletes the rows that came from the same file and adds
+them again in one transaction, so there are no duplicates, and nobody sees a half-loaded table.
+
+**If the file is bad,** the flow stops before uploading it, and lists what is wrong:
+
+- other columns than expected, or a row with too many or too few
+- more empty values than normal, such as over 10% of the review texts
+- a review number that appears twice
+- over 10% fewer rows than the file in use. If that is right, add `--allow-fewer-rows`
+
+dbt then tests the values, such as ratings from 1 to 5, before it replaces the final tables.
+
+**To go back to earlier data,** run the flow with the earlier file. The models use only the file that was loaded
+last, so each file must have all the reviews. The rows of other files stay in `RAW`, where `_SOURCE_FILE` and
+`_LOADED_AT` record where each row came from. The data has no dates, so files take the place of the daily
+partitions that a pipeline with dated data would reload.
+
+After loading a file with other contents, also run `embed-reviews` and `label-reviews`, which costs money for new
+or changed texts. Until then, the tables of the labels and the search still describe the earlier file.
 
 Outages and timeouts are retried up to three times. Errors that would only repeat, such as a malformed CSV
 or rejected SQL, fail straight away.
