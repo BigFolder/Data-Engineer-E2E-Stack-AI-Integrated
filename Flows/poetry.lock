@@ -570,6 +570,67 @@ files = [
 pycparser = {version = "*", markers = "implementation_name != \"PyPy\""}
 
 [[package]]
+name = "chardet"
+version = "7.8.0"
+description = "Universal character encoding detector"
+optional = false
+python-versions = ">=3.10"
+groups = ["dev"]
+files = [
+    {file = "chardet-7.8.0-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:e28a052f48c2262da748f00764719a7ad16230252c145ba63dfa0d3a7cb684f8"},
+    {file = "chardet-7.8.0-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:ac2fc95395a782b44e83d0bd8210e0cb785aaa5cf402eaa9938fcd68a7747ed9"},
+    {file = "chardet-7.8.0-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c7eff5cded785e1fde17f03654949bf692307f45cee31ba55783eb861826a1c5"},
+    {file = "chardet-7.8.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3d242ffa143185dbe786bd67b9416afc8edae01311ef6cecb736c9f6548e3b0d"},
+    {file = "chardet-7.8.0-cp310-cp310-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:ad46f6d7fb4f3eedf11203fb7d02ab6ba9cd117a828f6391d7fcb8ae629c7f57"},
+    {file = "chardet-7.8.0-cp310-cp310-win_amd64.whl", hash = "sha256:c8b0c9571e59807067a66e55200de43759d79cfd98ecfcc12eb577339ed4b5b5"},
+    {file = "chardet-7.8.0-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:c1a56aa08ab7eefb17087bb6df928268fe6be1942bb88bd4d55bdfd4068e87dc"},
+    {file = "chardet-7.8.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:96b14998785ce9cc220da82aa62b1cd8feecfc46ee3c02fdbb4cd4c8c9bad306"},
+    {file = "chardet-7.8.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:06e980f6721578f44d8c495979829c67b320bf563aa58bc497a4751853c08660"},
+    {file = "chardet-7.8.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:855a1c409313588c3340eacee03778e8a9c19cc4915f3c96b0aaef6a9929b8ee"},
+    {file = "chardet-7.8.0-cp311-cp311-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:115d9107819274ef55b5cbc1cff448bfd880f7be67d95110f8b5fa26acd12945"},
+    {file = "chardet-7.8.0-cp311-cp311-win_amd64.whl", hash = "sha256:3717289abc605318fdf08959838cc1d85315bb26fd09811f4aae9fdb69997c1b"},
+    {file = "chardet-7.8.0-cp311-cp311-win_arm64.whl", hash = "sha256:2926b25faee7de72207e7626521d7b24adcb05c3b536b94857b24f762b746e51"},
+    {file = "chardet-7.8.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:a6a6bfbdd136e2248551f5ba69b93d3b03ec2640dffe6a24152a28adbc2dcdd3"},
+    {file = "chardet-7.8.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:09b7542472d023482e144d26b93e75197505cfd0ae1f5326223fb3cf8739b955"},
+    {file = "chardet-7.8.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:216c9b5e2fd2715b55307e9ddd36f597abf231dacf62d83520215ce7cfdeab17"},
+    {file = "chardet-7.8.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3966fc59d8407d8a6174ea0b0bf947d41ac4703122f2aa486306a81dd85efe76"},
+    {file = "chardet-7.8.0-cp312-cp312-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:75bea45dce10d4eb7f3e9d58c6ef22991d641fb75e72894e19930256a7fc0c71"},
+    {file = "chardet-7.8.0-cp312-cp312-win_amd64.whl", hash = "sha256:ff45d1fe319fab83549051d44864e3393a04a5f0953c78177d1dc3dc42208318"},
+    {file = "chardet-7.8.0-cp312-cp312-win_arm64.whl", hash = "sha256:5f01670025001596ef5341fe2e81abda233da871ce11a462b8cf0d88bdc94e5f"},
+    {file = "chardet-7.8.0-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:26d712a44b4b67badfdc934bf35b59d2c7cf3bd01da3d0ede69f951fc71a6648"},
+    {file = "chardet-7.8.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:c131e7fef56d8dd5706c01a1e3dc7d261233386ea775521bfb7080ff9b874210"},
+    {file = "chardet-7.8.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:73a94f3e4262299aba65808de17cd2dad899d544cf426286708f1b7dc8f59390"},
+    {file = "chardet-7.8.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:c0dd665e0c3143aa9679587913d44acd3836d372342a2d966e1dd549ee304421"},
+    {file = "chardet-7.8.0-cp313-cp313-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:f9a028e5aff9f90b0773a310e9692daddbd0f64a383ac2a81d7d3cb44e7b9964"},
+    {file = "chardet-7.8.0-cp313-cp313-win_amd64.whl", hash = "sha256:b3ac0f158a328a49193ed9e0161c4d2a2ebe7062e394417d66ce086c4ee89023"},
+    {file = "chardet-7.8.0-cp313-cp313-win_arm64.whl", hash = "sha256:8aa9a4f3e362b75fa5297864448927f957d88db43ac0cfb4434a74f7bb95d642"},
+    {file = "chardet-7.8.0-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:02a33d0b44c148e414fb7cb7c80992316aed7b6b5dbebe066b788161b8a864b0"},
+    {file = "chardet-7.8.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:cde8c0b8ac7b71744061605d07b44c7c8fa18d8b120162416d000c771925dac5"},
+    {file = "chardet-7.8.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5598532b743a97dbd0fa67b5378523b8c139a0c3ef8e541a2db57c8ae1433057"},
+    {file = "chardet-7.8.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:7ad0725ab97cf9dd1acdc65f7d0442ad138250dcfc4e6c0394e954ec09107bae"},
+    {file = "chardet-7.8.0-cp314-cp314-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:063469da0a4f22fe4b83811feed0ed84985a2b95dbbb6a3baca02e2aa3b69085"},
+    {file = "chardet-7.8.0-cp314-cp314-win_amd64.whl", hash = "sha256:4fa6a079c1b07ee50bbef5fedca9f13b853c9d782b37cd38e43e833281b00aea"},
+    {file = "chardet-7.8.0-cp314-cp314-win_arm64.whl", hash = "sha256:94cc3557e5730af3c1ddd235b4e74122bec8a5f4b515886b9d90f730ffe1e91c"},
+    {file = "chardet-7.8.0-cp314-cp314t-macosx_10_15_x86_64.whl", hash = "sha256:2e4b7d61ed6eb6228f7d19e90e1e2eca8eb0a4c4fab62e932f2ce0e58087d94b"},
+    {file = "chardet-7.8.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:ebafd1ba3e6da9ee368e3e8474d13d95547cd86a0797c36d109242d237205960"},
+    {file = "chardet-7.8.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:9a5d87c05e4a86959a9c3be0612938e9b0da74ff5e0a7f5662ca4b95c4c5abcb"},
+    {file = "chardet-7.8.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b016e1eb2407f33784c8f15658cb648dda7a34cc8a6b6f7a2bb73c06d01da36a"},
+    {file = "chardet-7.8.0-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:8ff4877253fbe9d8a0d58cba7c17d85d795f50ab22a3da93f3d1d7e4ad1ea339"},
+    {file = "chardet-7.8.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:73d6216036bf6fc25657e509ca59d5fc9dff90c29a9ac6c8ccc8c2b32736fd6b"},
+    {file = "chardet-7.8.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1a477557af5a95df96abd8c6697c9422b392e31d0dc448118c24a8e9dcabd62d"},
+    {file = "chardet-7.8.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:c46043536843bfc9693a3e0e3f648235c5ab1ff0a3c9c3f870aa6c5627e6712c"},
+    {file = "chardet-7.8.0-cp315-cp315-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:44bf4de85166fac493958a59aeada47e11d00813cd80119fe25766d20b158e02"},
+    {file = "chardet-7.8.0-cp315-cp315-win_amd64.whl", hash = "sha256:60bdbf812f73948721f2f5ad144d3f830ac919c50dde889acf102fdfc7619ed2"},
+    {file = "chardet-7.8.0-cp315-cp315-win_arm64.whl", hash = "sha256:2583ef6ab3e599b0b2e3922599f2d990ddfa172fd6ac046b8e2fe18f9e1490a4"},
+    {file = "chardet-7.8.0-cp315-cp315t-macosx_10_15_x86_64.whl", hash = "sha256:039e8a1fb53bd764fba225aeb47b449f4b6fa587b9783f62f2523e1fd9216d26"},
+    {file = "chardet-7.8.0-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:62f5f6541427282e2726ea0419cc2c44aa7ab66544cdd731523b9e637fae3099"},
+    {file = "chardet-7.8.0-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:315243412151538ab81b28d1f05ab7e6d03be19b1e428d2f1c6f1b4551bb0f1f"},
+    {file = "chardet-7.8.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:5f2b8718c4324f17f1c6668811782d0e56635874bd11d48df7faafedfe9df7c2"},
+    {file = "chardet-7.8.0-py3-none-any.whl", hash = "sha256:e3cb7e2dd1522269dc1ac66be97f7c15275d302d08038e43d1cf605fbc63bd11"},
+    {file = "chardet-7.8.0.tar.gz", hash = "sha256:6151f924ce02ecd5309740338e8b20968dfdc275ddaa2aa7fc8541ef2c208935"},
+]
+
+[[package]]
 name = "charset-normalizer"
 version = "3.5.3"
 description = "The Real First Universal Charset Detector. Open, modern and actively maintained alternative to Chardet."
@@ -757,7 +818,7 @@ version = "8.5.1"
 description = "Composable command line interface toolkit"
 optional = false
 python-versions = ">=3.10"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "click-8.5.1-py3-none-any.whl", hash = "sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"},
     {file = "click-8.5.1.tar.gz", hash = "sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4"},
@@ -786,7 +847,6 @@ files = [
     {file = "colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"},
     {file = "colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"},
 ]
-markers = {dev = "sys_platform == \"win32\""}
 
 [[package]]
 name = "coolname"
@@ -1138,6 +1198,24 @@ docs = ["Sphinx (>=6.2.0,<6.3.0)", "sphinx-sitemap (>=2.6.0,<2.7.0)", "sphinxemo
 optimize = ["orjson"]
 static = ["flake8 (>=7.1.0,<7.2.0)", "flake8-pyproject (>=1.2.3,<1.3.0)", "pydantic (>=2.10.0,<2.11.0)"]
 test = ["pytest (>=8.3.0,<8.4.0)", "pytest-benchmark (>=5.1.0,<5.2.0)", "pytest-cov (>=6.0.0,<6.1.0)", "python-dotenv (>=1.0.0,<1.1.0)"]
+
+[[package]]
+name = "diff-cover"
+version = "12.1.2"
+description = "Run coverage and linting reports on diffs"
+optional = false
+python-versions = ">=3.11"
+groups = ["dev"]
+files = [
+    {file = "diff_cover-12.1.2-py3-none-any.whl", hash = "sha256:cdd568676f7405a4c18298ceb1f46ee1462541f8eabd81e56b9f70ec2ee7b4ac"},
+    {file = "diff_cover-12.1.2.tar.gz", hash = "sha256:a8488286c84a38f1bf7b3d9755475bb0e012faa883c190aeeb2cbc995c8f94c4"},
+]
+
+[package.dependencies]
+chardet = ">=3.0.0"
+jinja2 = ">=2.7.1"
+pluggy = ">=0.13.1,<2"
+pygments = ">=2.19.1,<3"
 
 [[package]]
 name = "docker"
@@ -1623,7 +1701,7 @@ version = "3.1.6"
 description = "A very fast and expressive template engine."
 optional = false
 python-versions = ">=3.7"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "jinja2-3.1.6-py3-none-any.whl", hash = "sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"},
     {file = "jinja2-3.1.6.tar.gz", hash = "sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d"},
@@ -1821,7 +1899,7 @@ version = "3.0.4"
 description = "Safely add untrusted strings to HTML/XML markup."
 optional = false
 python-versions = ">=3.9"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "markupsafe-3.0.4-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:dd8ea6ebee7aedbf7c749fa80521d9ccf1ba473e0d1e14805caafbaad281c889"},
     {file = "markupsafe-3.0.4-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:dff05cb7016dff1e9fd68f4122c127b65dfc59de5306cfb7ad92f956f230bee2"},
@@ -2268,7 +2346,7 @@ version = "1.0.4"
 description = "Utility library for gitignore style pattern matching of file paths."
 optional = false
 python-versions = ">=3.9"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "pathspec-1.0.4-py3-none-any.whl", hash = "sha256:fb6ae2fd4e7c921a165808a552060e722767cfa526f99ca5156ed2ce45a5c723"},
     {file = "pathspec-1.0.4.tar.gz", hash = "sha256:0210e2ae8a21a9137c0d470578cb0e595af87edaa6ebf12ff176f14a02e0e645"},
@@ -2381,6 +2459,18 @@ tzdata = ">=2020.1"
 
 [package.extras]
 test = ["time-machine (>=3.0.0,<4.0.0) ; implementation_name != \"pypy\""]
+
+[[package]]
+name = "platformdirs"
+version = "4.16.0"
+description = "A small Python package for determining appropriate platform-specific dirs, e.g. a `user data dir`."
+optional = false
+python-versions = ">=3.11"
+groups = ["dev"]
+files = [
+    {file = "platformdirs-4.16.0-py3-none-any.whl", hash = "sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18"},
+    {file = "platformdirs-4.16.0.tar.gz", hash = "sha256:95b650a05a7ff99a7b1dc618e19ae3fd4711431d0bd42fef3ece7d4014b6a2ef"},
+]
 
 [[package]]
 name = "pluggy"
@@ -3058,7 +3148,7 @@ version = "6.0.5"
 description = "YAML parser and emitter for Python"
 optional = false
 python-versions = ">=3.10"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "pyyaml-6.0.5-cp310-cp310-macosx_10_15_x86_64.whl", hash = "sha256:7ee8c95b9882fd00cc32ef3bb61a1cce63d373f70ccc486b669ae2b97a87516e"},
     {file = "pyyaml-6.0.5-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:4669bbe5e38dc123de3f08337093f3e611152519c271209ba8fcd3d7ffc5e783"},
@@ -3321,7 +3411,7 @@ version = "2026.12.32"
 description = "Alternative regular expression module, to replace re."
 optional = false
 python-versions = ">=3.11"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "regex-2026.12.32-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:1dcb9ece0d901cc5ee68851837794b84028aa6753a9453007052b00f4d2385d8"},
     {file = "regex-2026.12.32-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:c5a0d20450f49ec0d7d9764ea90d9ea7caba044ba4e83b44591d3d6c5717aff0"},
@@ -3979,6 +4069,35 @@ pymysql = ["pymysql"]
 sqlcipher = ["sqlcipher3_binary"]
 
 [[package]]
+name = "sqlfluff"
+version = "4.6.1"
+description = "The SQL Linter for Humans"
+optional = false
+python-versions = ">=3.10"
+groups = ["dev"]
+files = [
+    {file = "sqlfluff-4.6.1-py3-none-any.whl", hash = "sha256:d2468aae545fcc34f4371aae54909effa138be2102d6252be6fe5887f9a28b96"},
+    {file = "sqlfluff-4.6.1.tar.gz", hash = "sha256:ef6a3021487ccb0827278bc97fb32afe953a2e275e3ad23ff42cdd0648aa798e"},
+]
+
+[package.dependencies]
+chardet = "*"
+click = "<8.6.0"
+colorama = ">=0.3"
+diff-cover = ">=2.5.0"
+Jinja2 = "*"
+pathspec = "*"
+platformdirs = "*"
+pyyaml = ">=5.1"
+regex = "*"
+tblib = "*"
+tqdm = "*"
+
+[package.extras]
+rs = ["sqlfluffrs (==4.6.1)"]
+testutils = ["pytest"]
+
+[[package]]
 name = "sqlglot"
 version = "30.41.0"
 description = "An easily customizable SQL parser and transpiler"
@@ -4046,6 +4165,18 @@ files = [
 widechars = ["wcwidth"]
 
 [[package]]
+name = "tblib"
+version = "3.2.2"
+description = "Traceback serialization library."
+optional = false
+python-versions = ">=3.9"
+groups = ["dev"]
+files = [
+    {file = "tblib-3.2.2-py3-none-any.whl", hash = "sha256:26bdccf339bcce6a88b2b5432c988b266ebbe63a4e593f6b578b1d2e723d2b76"},
+    {file = "tblib-3.2.2.tar.gz", hash = "sha256:e9a652692d91bf4f743d4a15bc174c0b76afc750fe8c7b6d195cc1c1d6d2ccec"},
+]
+
+[[package]]
 name = "text-unidecode"
 version = "1.3"
 description = "The most basic Text::Unidecode port"
@@ -4080,6 +4211,27 @@ files = [
     {file = "tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1"},
     {file = "tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81"},
 ]
+
+[[package]]
+name = "tqdm"
+version = "4.70.2"
+description = "Fast, Extensible Progress Meter"
+optional = false
+python-versions = ">=3.10"
+groups = ["dev"]
+files = [
+    {file = "tqdm-4.70.2-py3-none-any.whl", hash = "sha256:5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e"},
+    {file = "tqdm-4.70.2.tar.gz", hash = "sha256:ade66c02b42aad5b97ae4ac56d6a3811e1bba404be081ae325e95d510f39079c"},
+]
+
+[package.dependencies]
+colorama = {version = "*", markers = "platform_system == \"Windows\""}
+
+[package.extras]
+discord = ["envwrap (>=1.1,<2.0)", "requests"]
+notebook = ["ipywidgets (>=6)"]
+slack = ["envwrap (>=1.1,<2.0)", "slack-sdk"]
+telegram = ["envwrap (>=1.1,<2.0)", "requests"]
 
 [[package]]
 name = "typer"
@@ -4570,4 +4722,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "6e082b161d8437dfbb05ff319b4aa7fee2a8f6bfb265e14e65cd1d6d7ed1c3de"
+content-hash = "3630c62bb449471aa691d04dafc735bd41969c7dd597fec720df8c6cd34e2a71"

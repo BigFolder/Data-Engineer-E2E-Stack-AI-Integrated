@@ -1,4 +1,4 @@
-"""Loads the Women's E-Commerce Clothing Reviews dataset into RAW.CLOTHING_REVIEWS.
+"""Loads the Women's E-Commerce Clothing Reviews dataset into RAW, and builds its dbt models.
 
 Dataset (CC0): https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews
 """
@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from prefect import flow, task
+from prefect_dbt import PrefectDbtRunner
 from snowflake.connector.errors import ProgrammingError
 
+from flows.classes.dbt import configure_dbt
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
 
@@ -91,13 +93,23 @@ def check_row_count(key: str, expected: int) -> None:
         raise ValueError(f"{key}: expected {expected} rows in Snowflake, found {actual}")
 
 
+def build_dbt_models() -> None:
+    """Build and test everything that depends on the reviews. Fails if any model or test does.
+
+    Each model and test shows up as its own task in Prefect. dbt retries dropped connections itself.
+    """
+    configure_dbt()
+    PrefectDbtRunner().invoke(["build", "--select", "source:raw.clothing_reviews+"])
+
+
 @flow(name="clothing-reviews", log_prints=True)
 def clothing_reviews_flow(csv_path: Path) -> int:
-    """Load the CSV into Snowflake through S3. Returns the number of rows added."""
+    """Load the CSV into Snowflake through S3, then build its models. Returns the rows added."""
     key, expected = upload_to_s3(csv_path)
     added = copy_into_snowflake()
     check_row_count(key, expected)
     print(f"Added {added} rows. {key} has all {expected} rows in Snowflake.")
+    build_dbt_models()
     return added
 
 

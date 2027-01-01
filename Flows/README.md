@@ -32,7 +32,8 @@ python -m poetry run python -m flows.pipelines.clothing_reviews "<path to the CS
 ```
 
 The flow checks the file, uploads it to S3, copies it into `RAW.CLOTHING_REVIEWS`, and fails unless every
-row arrived exactly once. Running it again with the same file adds nothing. A file with different contents
+row arrived exactly once. It then builds the dbt models that use the reviews and runs their tests, each as
+its own Prefect task. If any model or test fails, so does the flow. Running it again with the same file adds nothing. A file with different contents
 is added next to the old one, so `_SOURCE_FILE` and `_LOADED_AT` record where each row came from.
 
 Outages and timeouts are retried up to three times. Errors that would only repeat, such as a malformed CSV

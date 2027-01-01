@@ -1,0 +1,29 @@
+# The jinja templater needs no Snowflake login, so this also runs in GitHub Actions.
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+max_line_length = 100
+# We do use trailing commas, but this rule also wants one after "select *"
+exclude_rules = convention.select_trailing_comma
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = macros
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+[sqlfluff:indentation]
+template_blocks_indent = False

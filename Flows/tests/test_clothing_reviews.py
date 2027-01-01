@@ -48,3 +48,27 @@ def test_permanent_errors_are_not_retried(loader, error):
     with pytest.raises(type(error)):
         copy_only()
     assert loader.load.call_count == 1
+
+
+def test_models_are_built_after_loading(loader, monkeypatch, tmp_path):
+    runner = MagicMock()
+    monkeypatch.setattr(clothing_reviews, "configure_dbt", MagicMock())
+    monkeypatch.setattr(clothing_reviews, "PrefectDbtRunner", lambda: runner)
+    loader.check_file.return_value = loader.load.return_value = loader.count_rows.return_value = 5
+    loader.upload.return_value = "raw/x.csv"
+
+    assert clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv") == 5
+
+    runner.invoke.assert_called_once_with(["build", "--select", "source:raw.clothing_reviews+"])
+
+
+def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_path):
+    runner = MagicMock()
+    monkeypatch.setattr(clothing_reviews, "PrefectDbtRunner", lambda: runner)
+    loader.check_file.return_value, loader.count_rows.return_value = 5, 4
+    loader.load.return_value, loader.upload.return_value = 4, "raw/x.csv"
+
+    with pytest.raises(ValueError, match="expected 5 rows"):
+        clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv")
+
+    runner.invoke.assert_not_called()

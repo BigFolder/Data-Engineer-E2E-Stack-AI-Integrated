@@ -7,8 +7,8 @@ import argparse
 import json
 import re
 
+from flows.classes.dbt import DBT_PREFIX
 from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings
-from flows.tools.run_dbt import DBT_PREFIX
 
 READ_ONLY_STARTS = ("select", "with", "show", "describe", "desc", "explain")
 _COMMENTS = re.compile(r"\A(\s+|--[^\n]*(\n|\Z)|/\*.*?\*/)*", re.DOTALL)

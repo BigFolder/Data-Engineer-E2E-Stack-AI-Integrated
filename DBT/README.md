@@ -15,6 +15,14 @@ python -m poetry run python -m flows.tools.run_dbt build
 `build` creates the models and runs their tests. To build one model and everything that depends on it, add
 `--select stg_clothing_reviews+`.
 
+The `clothing-reviews` flow in `Flows/` also builds these models after loading new data.
+
+To check the SQL style, run this from `DBT/`. Use `fix` instead of `lint` to correct most problems:
+
+```
+python -m poetry -P ../Flows run sqlfluff lint models tests
+```
+
 ## Models
 
 | Model | One row per | Use it for |
