@@ -20,6 +20,12 @@ variable "flows_public_key_path" {
   default     = "~/.snowflake/keys/flows.pub"
 }
 
+variable "dbt_public_key_path" {
+  description = "Public key of the user that runs dbt."
+  type        = string
+  default     = "~/.snowflake/keys/dbt.pub"
+}
+
 variable "environment" {
   description = "Added to every object name, so environments can share an account."
   type        = string

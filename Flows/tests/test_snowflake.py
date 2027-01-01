@@ -11,7 +11,7 @@ def isolated_environment(monkeypatch):
     """Keep a developer's real .env and SNOWFLAKE_* variables out of the tests."""
     monkeypatch.setattr(module, "load_dotenv", lambda: None)
     for name in list(module.os.environ):
-        if name.startswith("SNOWFLAKE_"):
+        if name.startswith(("SNOWFLAKE_", "DBT_SNOWFLAKE_")):
             monkeypatch.delenv(name)
 
 
@@ -36,6 +36,18 @@ def test_load_reads_environment_and_key_file(monkeypatch, tmp_path):
 
     assert (settings.account, settings.user, settings.private_key) == ("acct", "svc", "PEM")
     assert settings.role is None
+
+
+def test_prefix_keeps_logins_apart(monkeypatch, tmp_path):
+    key_file = tmp_path / "key.p8"
+    key_file.write_text("PEM")
+    for prefix in ("SNOWFLAKE", "DBT_SNOWFLAKE"):
+        monkeypatch.setenv(f"{prefix}_ACCOUNT", "acct")
+        monkeypatch.setenv(f"{prefix}_USER", prefix)
+        monkeypatch.setenv(f"{prefix}_PRIVATE_KEY_PATH", str(key_file))
+
+    assert SnowflakeSettings.load().user == "SNOWFLAKE"
+    assert SnowflakeSettings.load("DBT_SNOWFLAKE").user == "DBT_SNOWFLAKE"
 
 
 def test_load_prefers_parameter_store(monkeypatch):
