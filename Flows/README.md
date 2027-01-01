@@ -22,6 +22,23 @@ python -m poetry run ruff check .
 
 Add a dependency with `python -m poetry add <package>`, and commit `poetry.lock` with it.
 
+## Load the clothing reviews
+
+Needs the deployed infrastructure, the Snowflake credentials below, and an AWS login (`aws login`).
+Download the dataset linked in the main README, then run:
+
+```
+python -m poetry run python -m flows.pipelines.clothing_reviews "<path to the CSV>"
+```
+
+The flow checks the file, uploads it to S3, copies it into `RAW.CLOTHING_REVIEWS`, and fails unless every
+row arrived exactly once. Running it again with the same file adds nothing. A file with different contents
+is added next to the old one, so `_SOURCE_FILE` and `_LOADED_AT` record where each row came from.
+
+To load another CSV, define a `CsvTable` as in `pipelines/clothing_reviews.py`.
+
+You may see warnings about `credentials-login` from `snowflake.connector`. They are harmless.
+
 ## Snowflake credentials
 
 `SnowflakeConnection` uses key-pair authentication and finds its settings in one of two places.

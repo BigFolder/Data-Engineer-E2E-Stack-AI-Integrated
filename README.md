@@ -9,11 +9,11 @@ This is a showcase. Everything under "Try it" runs without an AWS or Snowflake a
 
 ```mermaid
 flowchart LR
-    csv[CSV files] --> s3[S3 bucket, raw/]
+    csv[Clothing reviews CSV] --> s3[S3 bucket, raw/]
     s3 -->|stage S3_RAW| raw[(Snowflake RAW)]
-    raw -->|dbt models| analytics[(Snowflake ANALYTICS)]
+    raw -.->|dbt models| analytics[(Snowflake ANALYTICS)]
     analytics -.-> ai[AI: enrichment, RAG, text-to-SQL]
-    prefect[Prefect flows] -.->|COPY INTO| raw
+    prefect[Prefect flows] -->|COPY INTO| raw
     prefect -.->|runs dbt| analytics
 ```
 
@@ -23,9 +23,15 @@ Dotted lines are planned.
 |---|---|---|
 | [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
-| [Flows/](Flows/) | Prefect project with a Snowflake connection class | Connection class, tested against Snowflake, and example flow |
+| [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3 | Working against the deployed infrastructure |
 | dbt models | | Planned |
 | AI features | | Planned |
+
+## Data
+
+[Women's E-Commerce Clothing Reviews](https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews)
+from Kaggle: 23,486 anonymised reviews with ratings and product categories, CC0 (public domain). The file
+is not in this repo. It has no review dates, so the demo does not show trends over time.
 
 ## Try it
 
