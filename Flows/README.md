@@ -113,27 +113,41 @@ python -m poetry run python -m flows.pipelines.embed_reviews
 
 ## Run the flows from the Prefect UI
 
-`prefect.yaml` deploys the five flows to a Prefect server on your own computer, which is free. Run each
-numbered step from `Flows/`. The server and the worker keep running, so give each its own terminal. In every
-terminal, first set the address (PowerShell):
+One command, from `Flows/`, starts a free Prefect server on your own computer and opens its UI:
+
+```
+python -m poetry run python -m flows.tools.prefect_ui
+```
+
+It starts the server, which remembers all runs, deploys the five flows in `prefect.yaml`, and starts a worker to
+run them. When the page opens, pick a flow and choose **Run**. Keep the terminal open, and press Ctrl+C there to
+stop everything.
+
+- **Run it again after changing `prefect.yaml`,** so that the UI gets the changes.
+- **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
+  this folder.
+- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
+- **Runs start only while it is running.** Past runs are still there the next time.
+
+<details>
+<summary>The same steps by hand</summary>
+
+The server and the worker keep running, so give each its own terminal. In every terminal, first set the address
+(PowerShell):
 
 ```
 $env:PREFECT_API_URL = "http://127.0.0.1:4200/api"
 ```
 
-1. Start the server, which has the UI and remembers all runs: `python -m poetry run prefect server start`
+1. Start the server: `python -m poetry run prefect server start`
 2. The first time only, create the work pool:
    `python -m poetry run prefect work-pool create local --type process`
-3. Deploy, now and whenever `prefect.yaml` changes: `python -m poetry run prefect --no-prompt deploy --all`
-4. Start the worker, which runs the flows: `python -m poetry run prefect worker start --pool local`
+3. Deploy: `python -m poetry run prefect --no-prompt deploy --all`
+4. Start the worker: `python -m poetry run prefect worker start --pool local`
 
-Then open http://127.0.0.1:4200/deployments and choose **Run**, or use
-`python -m poetry run prefect deployment run example/dev --watch`.
+To start a run from the terminal: `python -m poetry run prefect deployment run example/dev --watch`.
 
-- **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
-  this folder.
-- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
-- **Runs start only while the server and worker are running.** Stop either with Ctrl+C.
+</details>
 
 On AWS the same flows could run as ECS tasks. This is not built here. The differences:
 
