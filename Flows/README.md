@@ -84,8 +84,11 @@ python -m poetry run python -m flows.pipelines.label_reviews --limit 50 --submit
 - **Limits:** it labels at most 50 reviews, and stops if the estimate is above $0.10. Raise these with
   `--limit` and `--max-cost`. The estimate is not a guarantee, so set a spending limit in the Claude Console
   as well.
-- **Never pays twice:** reviews already labeled with the same text, model and instructions are skipped. If a
-  run is interrupted, the next one collects the batch that was already paid for.
+- **Avoids paying twice:** reviews already labeled with the same text, model and instructions are skipped. If a
+  run is interrupted, the next one collects the batch that was already paid for, even without `--submit`. One
+  small gap is left: if the run dies after Claude accepts a batch but before its ID is saved, the next run with
+  `--submit` pays for those reviews again. If a run stops while submitting, look for the batch in the Claude
+  Console first.
 - **Changing the instructions or labels** makes every review count as new, because old and new labels cannot
   be compared.
 - **Batches:** requests go through the Message Batches API at half price. Most finish within an hour, but it
@@ -126,7 +129,8 @@ stop everything.
 - **Run it again after changing `prefect.yaml`,** so that the UI gets the changes.
 - **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
   this folder.
-- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
+- **Nothing is scheduled,** and `label-reviews` pays for nothing new unless `submit` is turned on for a
+  run. Without it, a run estimates the cost, or collects a batch that an earlier run already paid for.
 - **Runs start only while it is running.** Past runs are still there the next time.
 
 <details>

@@ -43,8 +43,8 @@ flowchart LR
 ## Review labels from Claude
 
 A Prefect flow sends reviews to Claude Haiku 5.5 in batches and saves the labels in `RAW`, and dbt joins them to
-the reviews. It only spends money when told to, stops above a cost limit, and never pays for the same review
-twice. See [Flows/README.md](Flows/README.md#label-the-reviews-with-claude).
+the reviews. It only spends money when told to, stops above a cost limit, and skips reviews that are already
+labeled. See [Flows/README.md](Flows/README.md#label-the-reviews-with-claude).
 
 All 22,641 reviews with text went through it for **$1.60**, tests included. The full run took 16 minutes. Four
 reviews got no labels because Claude's answer ran too long. A dbt test fails if more than 1% of the labeled

@@ -27,8 +27,8 @@ deployments:
     entrypoint: flows.pipelines.clothing_reviews.clothing_reviews_flow
     description: >-
       Loads the clothing reviews CSV into Snowflake through S3, then builds and tests the dbt models. Needs
-      the path to the CSV, an AWS login and the Snowflake settings in .env. Loading the same file again adds
-      nothing.
+      the path to the CSV, an AWS login, and the Snowflake settings and dbt login in .env. Loading the same file
+      again adds nothing.
     concurrency_limit: 1 # Two runs at once could load the same file twice
     work_pool:
       name: local
@@ -37,8 +37,10 @@ deployments:
   - name: dev
     entrypoint: flows.pipelines.label_reviews.label_reviews_flow
     description: >-
-      Labels reviews with Claude. As deployed, it only estimates the cost. Turning on "submit" for a run
-      spends real money, up to about max_cost in US dollars.
+      Labels reviews with Claude. As deployed, it pays for nothing new: it estimates the cost, or collects
+      what an earlier run already paid for and builds the dbt models. Turning on "submit" for a run spends
+      real money, up to about max_cost in US dollars. Needs the clothing reviews loaded, and the Claude key,
+      Snowflake settings and dbt login in .env.
     concurrency_limit: 1 # Two runs at once could pay for the same reviews
     parameters:
       limit: 50
@@ -51,7 +53,8 @@ deployments:
     entrypoint: flows.pipelines.embed_reviews.embed_reviews_flow
     description: >-
       Makes reviews searchable by meaning for the chatbot, with a free model on this computer. Only does
-      reviews that are new or changed. Needs the Snowflake settings in .env.
+      reviews that are new or changed. Needs the clothing reviews loaded, and the Snowflake settings and dbt
+      login in .env.
     concurrency_limit: 1
     work_pool:
       name: local
