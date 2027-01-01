@@ -54,6 +54,7 @@ unlabeled as (
         input_hash,
         input_text,
     from reviews
+    -- After the first run, skip reviews that already have labels from this model and prompt
     {% if is_incremental() %}
     where
         not exists (
@@ -76,6 +77,7 @@ labeled as (
     select
         review_id,
         input_hash,
+        -- Snowflake's function for asking an AI model. response_format sets the fields of the reply
         ai_complete(
             model => '{{ model_name }}',
             prompt => '{{ instructions }}\n\n<review>\n' || input_text || '\n</review>',

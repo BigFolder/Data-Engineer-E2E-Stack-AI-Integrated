@@ -1,3 +1,4 @@
+-- One row per department. count_if counts the rows where the condition is true.
 with reviews as (
 
     select * from {{ ref('fct_clothing_reviews') }}

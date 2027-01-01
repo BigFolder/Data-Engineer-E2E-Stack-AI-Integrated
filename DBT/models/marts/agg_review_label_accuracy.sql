@@ -1,3 +1,5 @@
+-- Scores the AI model's labels against the expected answers in seeds/, for each version of the
+-- instructions. This shows whether a change to the instructions helped.
 with labels as (
 
     select * from {{ ref('stg_claude_review_labels') }}
@@ -19,6 +21,7 @@ compared as (
         labels.labeled_at,
         expected.review_group,
         coalesce(
+            -- Some reviews have two topics that are both right
             labels.main_topic in (
                 expected.expected_main_topic,
                 coalesce(expected.also_accepted_topic, expected.expected_main_topic)
@@ -26,6 +29,7 @@ compared as (
             false
         ) as is_topic_right,
         coalesce(labels.sizing_issue = expected.expected_sizing_issue, false) as is_sizing_right,
+        -- Counts the words by splitting the summary at the spaces
         coalesce(array_size(split(trim(labels.summary), ' ')) <= 20, false) as is_summary_short,
     from labels
     inner join expected

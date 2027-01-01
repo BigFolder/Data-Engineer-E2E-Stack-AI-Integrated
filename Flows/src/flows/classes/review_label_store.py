@@ -1,4 +1,9 @@
-"""Saves Claude's review labels, and the batches they came from, in RAW."""
+"""Saves Claude's review labels, and the batches they came from, in RAW.
+
+CLAUDE_REVIEW_BATCHES has one row for every batch we paid for. COLLECTED_AT stays empty until its
+results are saved, so an interrupted run can be picked up later.
+CLAUDE_REVIEW_LABELS has one row for every result. dbt builds its models from it.
+"""
 
 import json
 from collections.abc import Sequence
@@ -76,8 +81,11 @@ class ReviewLabelStore:
         Saving the same batch again replaces its rows. If this fails, closing the connection
         undoes the unfinished transaction.
         """
+        # A transaction: other connections see all of the changes below at once, or none of them
         self._connection.query("begin")
         self._connection.query("delete from CLAUDE_REVIEW_LABELS where BATCH_ID = %s", [batch_id])
+        # Send the results as JSON, and let Snowflake turn them into rows: flatten makes one row of
+        # each item in the list, and value:status::varchar reads one field and sets its type.
         for rows in batched(results, ROWS_PER_INSERT):
             self._connection.query(
                 "insert into CLAUDE_REVIEW_LABELS "

@@ -5,21 +5,9 @@ python -m flows.tools.query "select * from RAW.CLOTHING_REVIEWS" --limit 5
 
 import argparse
 import json
-import re
 
 from flows.classes.dbt import DBT_PREFIX
-from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings
-
-READ_ONLY_STARTS = ("select", "with", "show", "describe", "desc", "explain")
-_COMMENTS = re.compile(r"\A(\s+|--[^\n]*(\n|\Z)|/\*.*?\*/)*", re.DOTALL)
-
-
-def check_read_only(sql: str) -> None:
-    """Refuse statements that could change data. Snowflake itself refuses several at once."""
-    words = _COMMENTS.sub("", sql, count=1).split(maxsplit=1)
-    first_word = words[0].lower() if words else ""
-    if first_word not in READ_ONLY_STARTS:
-        raise ValueError(f"Only read-only queries are allowed, not {first_word or 'nothing'!r}")
+from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings, check_read_only
 
 
 def main() -> None:

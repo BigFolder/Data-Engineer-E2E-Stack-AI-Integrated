@@ -5,6 +5,7 @@ from pathlib import Path
 
 from flows.classes.snowflake import SnowflakeSettings
 
+# Start of the names of this login's settings in .env
 DBT_PREFIX = "DBT_SNOWFLAKE"
 PROJECT_DIR = Path(__file__).parents[4] / "DBT"
 
@@ -29,6 +30,7 @@ def dbt_environment(settings: SnowflakeSettings) -> dict[str, str]:
 
 def configure_dbt() -> None:
     """Point dbt at the project, with the dbt login from .env or Parameter Store."""
+    # dbt is not given its settings directly: it reads them from environment variables
     os.environ.update(dbt_environment(SnowflakeSettings.load(DBT_PREFIX)))
     os.environ.setdefault("DBT_PROJECT_DIR", str(PROJECT_DIR))
     os.environ.setdefault("DBT_PROFILES_DIR", str(PROJECT_DIR))

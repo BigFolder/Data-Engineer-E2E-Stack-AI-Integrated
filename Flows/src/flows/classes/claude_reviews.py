@@ -1,4 +1,14 @@
-"""Labels customer reviews with Claude, through the Message Batches API (half the normal price)."""
+"""Labels customer reviews with Claude, through the Message Batches API (half the normal price).
+
+A batch is many requests sent at once and answered later, usually within an hour:
+
+1. estimate_cost: what would it cost? This is free.
+2. submit: send the reviews. This costs money, and returns the ID of the batch.
+3. wait: check every 30 seconds until Claude is done.
+4. results: read the labels.
+
+pipelines/label_reviews.py runs these steps, and review_label_store.py saves the labels.
+"""
 
 import hashlib
 import json
@@ -17,6 +27,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
 MODEL = "claude-haiku-5-5"
+# How much Claude thinks before it replies. Low is enough for short reviews
 EFFORT = "low"
 # Includes the model's thinking, which is billed as output
 MAX_TOKENS = 1024
@@ -67,6 +78,7 @@ class ReviewLabels(BaseModel):
     )
 
 
+# The class above as a JSON schema. Claude reads the descriptions, so they are instructions too
 OUTPUT_SCHEMA = transform_schema(ReviewLabels)
 
 # Changes whenever the instructions, labels or effort do, so old and new results can be told apart
@@ -121,6 +133,7 @@ class ClaudeReviewLabeler:
             ).input_tokens
             for review in sample
         ]
+        # Assume that the other reviews are as long as the average of the sample
         input_tokens = sum(counts) / len(counts)
         return len(reviews) * cost(input_tokens, output_tokens_per_review)
 
@@ -128,6 +141,7 @@ class ClaudeReviewLabeler:
         """Start a batch, which costs money, and return its ID."""
         requests = [
             Request(
+                # Comes back with the result, which is how we know which review it belongs to
                 custom_id=f"{review.review_id}-{review.input_hash}",
                 params=MessageCreateParamsNonStreaming(
                     model=MODEL,
@@ -158,6 +172,7 @@ class ClaudeReviewLabeler:
         Requests that failed or expired are free, so they are left out and can be sent again.
         """
         for entry in self._client.messages.batches.results(batch_id):
+            # Skip what was not paid for
             if entry.result.type != "succeeded":
                 continue
             message = entry.result.message
@@ -183,13 +198,16 @@ def _message(review: Review) -> dict[str, Any]:
 
 
 def _output_config() -> dict[str, Any]:
+    """Make Claude reply with JSON in the form of ReviewLabels, instead of free text."""
     return {"effort": EFFORT, "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}}
 
 
 def _read_labels(message: Message) -> tuple[str, ReviewLabels | None]:
     """Return 'ok' and the labels, or the reason there are none, such as 'refusal'."""
+    # Claude did not finish, for example because it refused or ran out of space
     if message.stop_reason != "end_turn":
         return str(message.stop_reason), None
+    # The reply can also hold the model's thinking, so take the last text
     text = next((block.text for block in reversed(message.content) if block.type == "text"), "")
     try:
         return "ok", ReviewLabels.model_validate_json(text)

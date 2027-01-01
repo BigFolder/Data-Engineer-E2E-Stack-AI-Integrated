@@ -1,3 +1,5 @@
+-- One row per star rating: what the AI model made of the reviews with 1 star, 2 stars, and so on.
+-- Claude did not see the stars, so this also shows whether its labels make sense.
 with labels as (
 
     select * from {{ ref('fct_clothing_review_labels') }}

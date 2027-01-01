@@ -26,6 +26,12 @@ variable "dbt_public_key_path" {
   default     = "~/.snowflake/keys/dbt.pub"
 }
 
+variable "chatbot_public_key_path" {
+  description = "Public key of the user that runs the text-to-SQL chatbot."
+  type        = string
+  default     = "~/.snowflake/keys/chatbot.pub"
+}
+
 variable "environment" {
   description = "Added to every object name, so environments can share an account."
   type        = string

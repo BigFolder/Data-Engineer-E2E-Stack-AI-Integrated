@@ -20,10 +20,11 @@ mock_provider "snowflake" {
 }
 
 variables {
-  organization_name     = "DEMO_ORG"
-  account_name          = "DEMO_ACCOUNT"
-  flows_public_key_path = "tests/fixtures/demo.pub"
-  dbt_public_key_path   = "tests/fixtures/demo.pub"
+  organization_name       = "DEMO_ORG"
+  account_name            = "DEMO_ACCOUNT"
+  flows_public_key_path   = "tests/fixtures/demo.pub"
+  dbt_public_key_path     = "tests/fixtures/demo.pub"
+  chatbot_public_key_path = "tests/fixtures/demo.pub"
 
   # Set here so that a real terraform.tfvars cannot change the demo.
   environment = "DEV"
@@ -58,6 +59,32 @@ run "dbt_access" {
   assert {
     condition     = toset(snowflake_grant_privileges_to_account_role.dbt_database.privileges) == toset(["USAGE"])
     error_message = "dbt must not be able to create schemas."
+  }
+}
+
+run "chatbot_access" {
+  assert {
+    condition = alltrue([
+      for grant in [
+        snowflake_grant_privileges_to_account_role.chatbot_existing_tables,
+        snowflake_grant_privileges_to_account_role.chatbot_future_tables,
+      ] : toset(grant.privileges) == toset(["SELECT"])
+    ])
+    error_message = "The chatbot must only be able to read tables."
+  }
+  assert {
+    condition = alltrue([
+      for grant in [
+        snowflake_grant_privileges_to_account_role.chatbot_warehouse,
+        snowflake_grant_privileges_to_account_role.chatbot_database,
+        snowflake_grant_privileges_to_account_role.chatbot_schema,
+      ] : toset(grant.privileges) == toset(["USAGE"])
+    ])
+    error_message = "The chatbot must not be able to create or change anything."
+  }
+  assert {
+    condition     = tonumber(snowflake_service_user.chatbot.statement_timeout_in_seconds) == 60
+    error_message = "The chatbot's queries must have a time limit."
   }
 }
 

@@ -1,6 +1,16 @@
 """Labels clothing reviews with Claude, and saves the labels in RAW for dbt.
 
-This costs money, so by default it only shows an estimate. Add --submit to run it:
+The flow at the bottom runs these steps:
+
+1. Look for batches that an earlier run paid for but did not collect. If there are any, collect them
+   and skip to step 6.
+2. Choose reviews that have no labels yet.
+3. Estimate the cost, and stop if it is above the limit.
+4. Send the reviews to Claude as one batch.
+5. Wait for the results, and save them in RAW.
+6. Build and test the dbt models that use the labels.
+
+This costs money, so by default it stops after the estimate. Add --submit to run it:
 
 python -m flows.pipelines.label_reviews --limit 50 --submit
 """
@@ -23,6 +33,7 @@ DEFAULT_MAX_COST = 0.10
 # A cautious guess, used until there are measured results for the current prompt
 ASSUMED_OUTPUT_TOKENS = 300
 
+# Shared by every task that is safe to repeat
 RETRIES = {
     "retries": len(RETRY_DELAYS),
     "retry_delay_seconds": RETRY_DELAYS,
@@ -59,6 +70,7 @@ def choose_reviews(limit: int) -> list[Review]:
 
 @task(name="Estimate cost", **RETRIES)
 def estimate_cost(reviews: list[Review]) -> float:
+    """Return the expected price in US dollars, based on earlier results if there are any."""
     with SnowflakeConnection() as connection:
         measured = ReviewLabelStore(connection).average_output_tokens()
     output_tokens = ASSUMED_OUTPUT_TOKENS if measured is None else measured
@@ -87,6 +99,7 @@ def collect_batch(batch_id: str) -> int:
     """Wait for a batch and save its results. Returns the number of reviews labeled."""
     labeler = ClaudeReviewLabeler()
     labeler.wait(batch_id)
+    # Read everything before saving, so a dropped connection cannot leave half a batch
     results = list(labeler.results(batch_id))
     with SnowflakeConnection() as connection:
         ReviewLabelStore(connection).save(batch_id, results)
@@ -102,6 +115,7 @@ def build_dbt_models() -> None:
     configure_dbt()
     PrefectDbtRunner().invoke(
         [
+            # "build" creates the models and runs their tests. The + means "and everything after it"
             "build",
             *("--select", "source:raw.claude_review_labels+", "clothing_review_expected_labels"),
         ]

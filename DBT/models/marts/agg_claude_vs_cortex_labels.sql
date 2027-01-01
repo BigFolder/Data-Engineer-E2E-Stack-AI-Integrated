@@ -1,3 +1,5 @@
+-- How often the two AI models agree on the same review. Off by default, because the Cortex model
+-- has never run.
 {{ config(enabled=var('cortex_enabled', false)) }}
 
 with claude as (

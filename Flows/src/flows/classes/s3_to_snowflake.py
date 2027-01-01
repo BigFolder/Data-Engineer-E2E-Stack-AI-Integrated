@@ -1,4 +1,15 @@
-"""Loads CSV files into Snowflake through S3."""
+"""Loads CSV files into Snowflake through S3.
+
+1. check_file: stop early if the file does not look as expected.
+2. upload: put the file in S3.
+3. create_table: create the table on the first run.
+4. load: Snowflake copies the rows from S3 by itself, which is much faster than sending them one by
+   one.
+5. count_rows: lets the caller check that every row arrived.
+
+A stage is Snowflake's name for a place to read files from, here a folder in our S3 bucket.
+pipelines/clothing_reviews.py runs these steps.
+"""
 
 import csv
 import hashlib
@@ -13,6 +24,7 @@ from botocore.exceptions import ClientError
 
 from flows.classes.snowflake import SnowflakeConnection
 
+# Names that are safe to put into SQL and S3 paths
 _IDENTIFIER = re.compile(r"[A-Z][A-Z0-9_]*")
 _FOLDER = re.compile(r"[a-z0-9_]+")
 
@@ -66,6 +78,7 @@ class S3CsvLoader:
 
     def check_file(self, path: Path) -> int:
         """Check the header and the width of every row, and return the number of data rows."""
+        # utf-8-sig also accepts the invisible mark that Excel puts at the start of a file
         expected = [column.header for column in self._table.columns]
         with path.open(encoding="utf-8-sig", newline="") as file:
             reader = csv.reader(file)
@@ -85,6 +98,7 @@ class S3CsvLoader:
     def upload(self, path: Path) -> str:
         """Upload a file, unless S3 already has the same contents, and return its S3 key."""
         with path.open("rb") as file:
+            # A fingerprint of the contents. The same contents always get the same name in S3
             digest = hashlib.file_digest(file, "sha256").hexdigest()[:16]
         bucket, prefix = self._stage_location()
         key = f"{prefix}{self._table.folder}/{digest}.csv"
@@ -106,7 +120,9 @@ class S3CsvLoader:
         If any row is invalid, nothing is loaded.
         """
         names = ", ".join(column.name for column in self._table.columns)
+        # Snowflake calls the columns of a file $1, $2, and so on
         fields = ", ".join(f"${i}" for i in range(1, len(self._table.columns) + 1))
+        # metadata$... records which file each row came from, and when it was loaded
         results = self._connection.query(
             f"copy into {self._table.name} ({names}, _SOURCE_FILE, _LOADED_AT) "
             f"from (select {fields}, metadata$filename, metadata$start_scan_time "
@@ -135,6 +151,7 @@ class S3CsvLoader:
         raise ValueError(f"Stage {self._stage} has no S3 location")
 
     def _exists(self, bucket: str, key: str) -> bool:
+        """Check whether S3 has the file. Any error other than "not found" is a real problem."""
         try:
             self._s3.head_object(Bucket=bucket, Key=key)
         except ClientError as error:
