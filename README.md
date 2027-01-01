@@ -28,14 +28,14 @@ flowchart LR
 
 | | Part | What it shows | Status |
 |---|---|---|---|
-| ✅ | [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
-| ✅ | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
-| ✅ | [Flows/](Flows/) | Prefect flows that load a CSV into Snowflake through S3, build and test the dbt models, and run the AI steps | Working against the deployed infrastructure, and deployed to a local Prefect server |
-| ✅ | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department, product and age group | Built and tested in dev |
-| ✅ | AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
-| ⏸️ | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
-| ✅ | AI: text-to-SQL chatbot | Answers questions in plain English with SQL that Claude writes, through a read-only login | Working in dev: 16 of 16 test questions right, 3 of them with RAG |
-| ✅ | AI: RAG | The chatbot finds reviews by meaning and answers from them, naming the ones it used | Working in dev on all 22,641 reviews with text |
+| ✅ | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/aws-dark.svg"><img src="docs/icons/aws.svg" height="18" alt="AWS"></picture> [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
+| ✅ | <img src="docs/icons/snowflake.svg" height="18" alt="Snowflake"> [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
+| ✅ | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/prefect-dark.svg"><img src="docs/icons/prefect.svg" height="18" alt="Prefect"></picture> [Flows/](Flows/) | Prefect flows that load a CSV into Snowflake through S3, build and test the dbt models, and run the AI steps | Working against the deployed infrastructure, and deployed to a local Prefect server |
+| ✅ | <img src="docs/icons/dbt.svg" height="18" alt="dbt"> [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department, product and age group | Built and tested in dev |
+| ✅ | <img src="docs/icons/claude.svg" height="18" alt="Claude"> AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
+| ⏸️ | <img src="docs/icons/snowflake.svg" height="18" alt="Snowflake"> AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
+| ✅ | <img src="docs/icons/claude.svg" height="18" alt="Claude"> AI: text-to-SQL chatbot | Answers questions in plain English with SQL that Claude writes, through a read-only login | Working in dev: 16 of 16 test questions right, 3 of them with RAG |
+| ✅ | <img src="docs/icons/claude.svg" height="18" alt="Claude"> AI: RAG | The chatbot finds reviews by meaning and answers from them, naming the ones it used | Working in dev on all 22,641 reviews with text |
 
 ✅ built and working in the dev environment, ⏸️ written but never run
 
