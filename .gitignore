@@ -239,3 +239,4 @@ crash.log
 
 # dbt (target/ and *.log are ignored above)
 dbt_packages/
+DBT/logs/

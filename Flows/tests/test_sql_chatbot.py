@@ -6,6 +6,7 @@ import pytest
 from snowflake.connector.errors import ProgrammingError
 
 from flows.classes import sql_chatbot as module
+from flows.classes.review_search import FILTERS
 from flows.classes.sql_chatbot import (
     COLUMNS_SQL,
     DEFAULT_MODEL,
@@ -51,6 +52,11 @@ def tool_call(*statements, stop_reason="tool_use"):
         for i, sql in enumerate(statements)
     ]
     return SimpleNamespace(stop_reason=stop_reason, content=blocks, usage=USAGE)
+
+
+def search_call(**inputs):
+    block = SimpleNamespace(type="tool_use", id="call-0", name="search_reviews", input=inputs)
+    return SimpleNamespace(stop_reason="tool_use", content=[block], usage=USAGE)
 
 
 class FakeClaude:
@@ -119,6 +125,36 @@ def test_sql_that_changes_data_never_reaches_snowflake():
 
     assert "read-only" in answer.queries[0].error
     connection.query.assert_called_once_with(COLUMNS_SQL)
+
+
+def test_search_results_go_to_claude_and_the_user():
+    rows = [{"REVIEW_ID": 7, "REVIEW_TEXT": "So scratchy"}]
+    search = MagicMock()
+    search.find.return_value = ("select found", rows)
+    chatbot, claude, _ = make_chatbot(
+        search_call(text="itchy", max_rating=2), reply("Scratchy, says review 7."), search=search
+    )
+
+    answer = chatbot.ask("Is anything itchy?")
+
+    search.find.assert_called_once_with("itchy", max_rating=2)
+    assert answer.queries == [QueryRun("select found", rows, search="itchy")]
+    assert "So scratchy" in claude.requests[1]["messages"][-1]["content"][0]["content"]
+    assert '--- Search for "itchy"\nselect found' in format_answer(answer)
+
+
+def test_failed_search_goes_back_to_claude():
+    search = MagicMock()
+    search.find.side_effect = ProgrammingError("no such table")
+    chatbot, claude, _ = make_chatbot(search_call(text="itchy"), reply(), search=search)
+    answer = chatbot.ask("?")
+    assert claude.requests[1]["messages"][-1]["content"][0]["is_error"]
+    assert "(failed)\n" in format_answer(answer) and "no such table" in format_answer(answer)
+
+
+def test_search_tool_offers_exactly_the_filters_that_exist():
+    offered = set(module.SEARCH_REVIEWS_TOOL["input_schema"]["properties"])
+    assert offered == {"text", *FILTERS}
 
 
 def test_queries_after_the_limit_do_not_run():

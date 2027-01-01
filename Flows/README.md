@@ -67,9 +67,27 @@ python -m poetry run python -m flows.pipelines.label_reviews --limit 50 --submit
 
 The labels are saved in `RAW.CLAUDE_REVIEW_LABELS`, and the flow then builds the dbt models that use them.
 
+## Make the reviews searchable by meaning
+
+Turns every review into an embedding: 384 numbers that capture what it means, so that the chatbot can find
+"scratchy" when someone asks about "itchy". Needs the clothing reviews loaded as above.
+
+```
+python -m poetry run python -m flows.pipelines.embed_reviews
+```
+
+- **Free:** the model, [BGE small](https://huggingface.co/BAAI/bge-small-en-v1.5), runs on your computer. The
+  first run downloads it from Hugging Face. Snowflake can make embeddings too, but not on a trial account.
+- **Only what is new:** reviews already embedded with the same text and model are skipped, and an interrupted
+  run continues where it stopped. All 22,641 reviews took about 8 minutes.
+- **Saved in Snowflake** as the `VECTOR` type in `RAW.REVIEW_EMBEDDINGS`. The flow then builds
+  `fct_clothing_review_embeddings`, which the chatbot searches.
+
+`python -m poetry run python -m flows.tools.evaluate_search` compares it with a keyword search, for free.
+
 ## Run the flows from the Prefect UI
 
-`prefect.yaml` deploys the three flows to a Prefect server on your own computer, which is free. Run each
+`prefect.yaml` deploys the four flows to a Prefect server on your own computer, which is free. Run each
 numbered step from `Flows/`. The server and the worker keep running, so give each its own terminal. In every
 terminal, first set the address (PowerShell):
 
@@ -109,9 +127,15 @@ with the deployments staying in `prefect.yaml`.
 
 ## Ask questions in plain English
 
-A text-to-SQL chatbot: you type a question, Claude writes the SQL, Snowflake runs it, and you get the answer
-with the SQL it used. Needs the dbt models built, `ANTHROPIC_API_KEY`, and the `CHATBOT_SNOWFLAKE_*` settings
-in `.env`.
+You type a question, and get the answer with everything that was run to find it. Claude chooses between two
+tools:
+
+- **Text-to-SQL,** for what can be counted: Claude writes the SQL, and Snowflake runs it.
+- **Review search (RAG),** for what customers say about something: Snowflake returns the 10 reviews closest in
+  meaning, and Claude answers from them and names the ones it used.
+
+Needs the dbt models built, `ANTHROPIC_API_KEY`, and the `CHATBOT_SNOWFLAKE_*` settings in `.env`. The search
+also needs the embeddings from the `embed-reviews` flow above.
 
 ```
 python -m poetry run python -m flows.tools.chat --web
@@ -126,14 +150,15 @@ page is at http://localhost:8501, and only this computer can open it. Stop it wi
   also refuses anything but a single read-only statement.
 - **Knows the tables from dbt:** it reads the table and column descriptions that dbt saves in Snowflake, so
   improving a description in `DBT/` improves the chatbot.
-- **Limits:** 5 queries per question, 60 seconds per query, and $0.10 per conversation, which `--max-cost`
+- **Limits:** 5 queries and searches per question, 60 seconds per query, and $0.10 per conversation, which `--max-cost`
   changes. Every answer shows what it cost.
 - **Model:** Claude Haiku 5.5 by default. `--model claude-opus-5-6` is more thorough, but costs about 50 times
   as much.
 - **Data leaves Snowflake:** the rows a query returns are sent to the Claude API.
 
-`flows.tools.evaluate_chatbot` scores it on 13 questions whose right answers come from SQL written by hand.
-Three of them cannot be answered, to check that it says so. Running it costs money.
+`flows.tools.evaluate_chatbot` scores it on 16 questions. Ten have their right answer in SQL written by hand,
+three need the review search, and three cannot be answered, to check that it says so. For the search questions
+it checks that the answer is on the subject, names a review that was found, and quotes only what reviews say. Running it costs money.
 
 ## Snowflake credentials
 

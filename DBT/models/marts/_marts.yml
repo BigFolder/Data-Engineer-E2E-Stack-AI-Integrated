@@ -341,6 +341,27 @@ models:
       - name: compared_review_count
         description: Number of reviews labeled by both.
 
+  - name: fct_clothing_review_embeddings
+    description: >
+      One row per review, with its meaning as a list of numbers. Only for the search_reviews tool: it has
+      nothing to read or count, so do not query it directly.
+    columns:
+      - name: review_id
+        description: Unique number of the review. Joins to fct_clothing_reviews.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_clothing_reviews')
+                field: review_id
+      - name: model_name
+        description: Model that made the embedding.
+      - name: embedding
+        description: The meaning of the review as 384 numbers.
+        data_tests:
+          - not_null
+
 unit_tests:
   - name: test_fct_clothing_review_labels_keeps_latest_usable
     description: Keeps the newest usable labels of the current text only.

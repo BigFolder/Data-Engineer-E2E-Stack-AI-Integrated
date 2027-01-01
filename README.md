@@ -14,16 +14,15 @@ flowchart LR
     raw -->|dbt models| analytics[(Snowflake ANALYTICS)]
     analytics -->|review text| claude[Claude API]
     claude -->|labels| raw
-    user[Question in plain English] --> chatbot[Text-to-SQL chatbot]
-    chatbot <-->|writes the SQL| claude
-    chatbot <-->|read-only SQL| analytics
-    analytics -.-> rag[AI: RAG]
+    analytics -->|review text| embedder[Embedding model on this computer]
+    embedder -->|embeddings| raw
+    user[Question in plain English] --> chatbot[Chatbot]
+    chatbot <-->|writes SQL or a search, then the answer| claude
+    chatbot <-->|read-only SQL and search by meaning| analytics
     prefect[Prefect flows] -->|COPY INTO| raw
     prefect -->|runs dbt| analytics
     prefect -->|sends batches| claude
 ```
-
-Dotted lines are planned.
 
 | Folder | What it shows | Status |
 |---|---|---|
@@ -33,8 +32,8 @@ Dotted lines are planned.
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
 | AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
 | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
-| AI: text-to-SQL chatbot | Answers questions in plain English with SQL that Claude writes, through a read-only login | Working in dev: 13 of 13 test questions right |
-| AI: RAG | | Planned |
+| AI: text-to-SQL chatbot | Answers questions in plain English with SQL that Claude writes, through a read-only login | Working in dev: 16 of 16 test questions right, 3 of them with RAG |
+| AI: RAG | The chatbot finds reviews by meaning and answers from them, naming the ones it used | Working in dev on all 22,641 reviews with text |
 
 ## Review labels from Claude
 
@@ -94,8 +93,8 @@ in [DBT/seeds/](DBT/seeds/), and `agg_review_label_accuracy` scores every versio
 
 ## Asking questions in plain English
 
-A chatbot turns a question into SQL, runs it in Snowflake, and shows the answer together with the SQL and the
-cost. It runs as a web page on your own computer, or in the terminal.
+A chatbot answers questions with SQL that it writes, or by searching the reviews, and shows what it ran and
+what it cost. It runs as a web page on your own computer, or in the terminal.
 
 <img src="docs/images/chatbot.png" width="600" alt="The chatbot answers what unhappy customers complain about, with a table of topics, and shows the SQL and the rows behind it">
 
@@ -106,9 +105,40 @@ cost. It runs as a web page on your own computer, or in the terminal.
 - **It admits what it does not know.** The data has no review dates, so "Which month had the most reviews?"
   gets that explanation instead of a made-up month.
 
-It is tested on 13 questions, scored against SQL written by hand. Claude Haiku 5.5, the cheapest model, got
-**13 of 13 right at about $0.001 per question**. The questions are fairly direct, so this does not show how it
-does on vague or complicated ones.
+It is tested on 16 questions: ten scored against SQL written by hand, three that need the review search, and
+three that the data cannot answer. Claude Haiku 5.5, the cheapest model, got **16 of 16 right at about $0.001
+per question**. The questions are fairly direct, so this does not show how it does on vague or complicated ones.
+
+### Searching the reviews by meaning (RAG)
+
+No column says what customers think of zippers or itchy wool, so for such questions the chatbot looks up the
+10 reviews closest in meaning and answers from those.
+
+1. A small, free model turns each review into 384 numbers that capture its meaning. It runs on your own
+   computer, because Snowflake's AI functions are blocked on trial accounts.
+2. Snowflake stores the numbers in its `VECTOR` type, and compares them with those of the question.
+3. Claude reads the closest reviews, and quotes the ones it uses with their numbers, so you can check them.
+
+To see whether this beats a keyword search, both ran the same eight searches, worded differently from how
+customers say it. These are the results on the subject, out of 10 each:
+
+| Search | By meaning | By keywords |
+|---|---|---|
+| the fabric irritates my skin | 6 | 2 |
+| you can see my underwear through it | 3 | **10** |
+| got smaller after doing the laundry | 9 | 0 |
+| I paid someone to adjust the length | 3 | 2 |
+| makes me look like I am expecting a baby | 10 | 3 |
+| damaged after wearing it once | 5 | 2 |
+| people say nice things when I wear it | 6 | 0 |
+| costs far too much for what you get | 9 | 0 |
+| **Total of 80** | **51** | **19** |
+
+Keywords win when the search happens to contain the right word, here "through". The scoring is rough: it looks
+for words such as "shrunk" in the results, so it misses reviews that say it in another way.
+
+**It finds examples, not totals.** Ten reviews cannot show how common something is. The chatbot is told so, and
+usually says it, but in testing it once still called something "the most common complaint" based on a search.
 
 ## Claude Code agents
 
