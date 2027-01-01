@@ -5,7 +5,7 @@ Terraform for the Snowflake objects the flows use. With the default `DEV` enviro
 - Warehouse `FLOWS_DEV_WH`: extra small, suspends after 60 seconds idle
 - Database `DATA_STACK_DEV`, with schemas `RAW` and `ANALYTICS`
 - Optionally, stage `RAW.S3_RAW`, which reads files from the bucket in `AWS/`
-- Role `FLOWS_DEV_ROLE` and service user `FLOWS_DEV`, which logs in with a key pair
+- Service users `FLOWS_DEV` and `DBT_DEV`, each with its own role and key pair
 
 ## Demo, no account needed
 
@@ -21,9 +21,20 @@ resource. The rest of this file is only for deploying to a real account.
 
 You need Terraform 1.17 or later and a Snowflake account where you can use `ACCOUNTADMIN`.
 
+### Who can do what
+
+| Login | `RAW` | `ANALYTICS` |
+|---|---|---|
+| `FLOWS_DEV` | Create and load tables | No access |
+| `DBT_DEV` | Read only | Build models |
+
+A production environment is a second deployment with `environment = "PROD"` and its own state, users and
+keys. Keep the production keys off development machines: that is what stops a developer, or an AI agent,
+from changing production.
+
 ### First-time setup
 
-**1. Create two key pairs**, one for Terraform and one for the flows. Run this from the repo folder, in a
+**1. Create the key pairs**, one each for Terraform, the flows and dbt. Run this from the repo folder, in a
 Git Bash terminal. It asks you to choose a passphrase for each key.
 
 ```bash
@@ -49,7 +60,10 @@ terraform apply
 `SNOWFLAKE_PRIVATE_KEY_PATH` to `~/.snowflake/keys/flows.p8`, and `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` to
 that key's passphrase.
 
-**6. Connect S3 (optional).** Once the connection works, follow `AWS/README.md`.
+**6. Connect dbt.** Do the same with `terraform output -raw dbt_env`, `DBT_SNOWFLAKE_PRIVATE_KEY_PATH` and
+`DBT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE`, using `~/.snowflake/keys/dbt.p8`.
+
+**7. Connect S3 (optional).** Once the connection works, follow `AWS/README.md`.
 
 ## Good to know
 

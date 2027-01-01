@@ -27,6 +27,14 @@ Dotted lines are planned.
 | dbt models | | Planned |
 | AI features | | Planned |
 
+## Claude Code agents
+
+Two agents in `.claude/agents/` help with the work in this repo:
+
+- **dbt-engineer** designs, writes, tests and validates dbt models. Its Snowflake login can read `RAW` and
+  build in the dev `ANALYTICS` schema, and nothing else.
+- **poetry-deps** upgrades Python libraries, and checks our code for breaking changes first.
+
 ## Data
 
 [Women's E-Commerce Clothing Reviews](https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews)

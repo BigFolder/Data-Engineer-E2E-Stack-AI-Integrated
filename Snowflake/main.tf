@@ -4,8 +4,9 @@ locals {
     ANALYTICS = "Models built by dbt"
   }
 
-  # Snowflake wants the key without its BEGIN and END lines or line breaks.
+  # Snowflake wants the keys without their BEGIN and END lines or line breaks.
   flows_public_key = replace(file(pathexpand(var.flows_public_key_path)), "/-----[^-]+-----|\\s/", "")
+  dbt_public_key   = replace(file(pathexpand(var.dbt_public_key_path)), "/-----[^-]+-----|\\s/", "")
 }
 
 # Storage and compute
@@ -38,7 +39,7 @@ resource "snowflake_account_role" "flows" {
   provider = snowflake.security
 
   name    = "FLOWS_${var.environment}_ROLE"
-  comment = "Used by the Prefect flows and dbt. Managed by Terraform."
+  comment = "Used by the Prefect flows to load RAW. Managed by Terraform."
 }
 
 resource "snowflake_service_user" "flows" {
@@ -48,7 +49,7 @@ resource "snowflake_service_user" "flows" {
   rsa_public_key    = local.flows_public_key
   default_role      = snowflake_account_role.flows.name
   default_warehouse = snowflake_warehouse.flows.name
-  comment           = "Runs the Prefect flows and dbt. Managed by Terraform."
+  comment           = "Runs the Prefect flows. Managed by Terraform."
 }
 
 resource "snowflake_grant_account_role" "flows_to_user" {
@@ -92,14 +93,19 @@ resource "snowflake_grant_privileges_to_account_role" "database" {
   }
 }
 
-resource "snowflake_grant_privileges_to_account_role" "schema" {
+# ANALYTICS belongs to dbt. See dbt.tf.
+resource "snowflake_grant_privileges_to_account_role" "flows_raw" {
   provider = snowflake.security
-  for_each = snowflake_schema.this
 
   account_role_name = snowflake_account_role.flows.name
   privileges        = ["USAGE", "CREATE TABLE", "CREATE VIEW", "CREATE STAGE", "CREATE FILE FORMAT"]
 
   on_schema {
-    schema_name = each.value.fully_qualified_name
+    schema_name = snowflake_schema.this["RAW"].fully_qualified_name
   }
+}
+
+moved {
+  from = snowflake_grant_privileges_to_account_role.schema["RAW"]
+  to   = snowflake_grant_privileges_to_account_role.flows_raw
 }

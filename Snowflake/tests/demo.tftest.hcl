@@ -23,6 +23,7 @@ variables {
   organization_name     = "DEMO_ORG"
   account_name          = "DEMO_ACCOUNT"
   flows_public_key_path = "tests/fixtures/demo.pub"
+  dbt_public_key_path   = "tests/fixtures/demo.pub"
 
   # Set here so that a real terraform.tfvars cannot change the demo.
   environment = "DEV"
@@ -41,6 +42,22 @@ run "core_infrastructure" {
   assert {
     condition     = length(snowflake_stage_external_s3.raw) == 0 && output.aws_tfvars == ""
     error_message = "The S3 stage must stay off until s3_source is set."
+  }
+}
+
+run "dbt_access" {
+  assert {
+    condition = alltrue([
+      for grant in [
+        snowflake_grant_privileges_to_account_role.dbt_raw_existing_tables,
+        snowflake_grant_privileges_to_account_role.dbt_raw_future_tables,
+      ] : toset(grant.privileges) == toset(["SELECT"])
+    ]) && toset(snowflake_grant_privileges_to_account_role.dbt_raw_schema.privileges) == toset(["USAGE"])
+    error_message = "dbt must only be able to read RAW."
+  }
+  assert {
+    condition     = toset(snowflake_grant_privileges_to_account_role.dbt_database.privileges) == toset(["USAGE"])
+    error_message = "dbt must not be able to create schemas."
   }
 }
 

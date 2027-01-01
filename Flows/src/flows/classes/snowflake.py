@@ -10,7 +10,7 @@ import boto3
 import snowflake.connector
 from dotenv import load_dotenv
 
-PARAMETER_PATH_VARIABLE = "SNOWFLAKE_PARAMETER_PATH"
+DEFAULT_PREFIX = "SNOWFLAKE"
 
 
 @dataclass(frozen=True)
@@ -27,15 +27,18 @@ class SnowflakeSettings:
     schema: str | None = None
 
     @classmethod
-    def load(cls) -> Self:
-        """Use Parameter Store if SNOWFLAKE_PARAMETER_PATH is set, otherwise use .env."""
+    def load(cls, prefix: str = DEFAULT_PREFIX) -> Self:
+        """Use Parameter Store if <prefix>_PARAMETER_PATH is set, otherwise use .env.
+
+        The prefix selects the login: SNOWFLAKE for the flows, DBT_SNOWFLAKE for dbt.
+        """
         load_dotenv()
-        path = os.getenv(PARAMETER_PATH_VARIABLE)
-        return cls.from_parameter_store(path) if path else cls.from_env()
+        path = os.getenv(f"{prefix}_PARAMETER_PATH")
+        return cls.from_parameter_store(path) if path else cls.from_env(prefix)
 
     @classmethod
-    def from_env(cls) -> Self:
-        """Read SNOWFLAKE_* variables. The private key is read from SNOWFLAKE_PRIVATE_KEY_PATH."""
+    def from_env(cls, prefix: str = DEFAULT_PREFIX) -> Self:
+        """Read <prefix>_* variables. The private key is read from <prefix>_PRIVATE_KEY_PATH."""
         names = (
             "account",
             "user",
@@ -45,11 +48,11 @@ class SnowflakeSettings:
             "database",
             "schema",
         )
-        values = {name: os.getenv(f"SNOWFLAKE_{name.upper()}") for name in names}
-        key_path = os.getenv("SNOWFLAKE_PRIVATE_KEY_PATH")
+        values = {name: os.getenv(f"{prefix}_{name.upper()}") for name in names}
+        key_path = os.getenv(f"{prefix}_PRIVATE_KEY_PATH")
         if key_path:
             values["private_key"] = Path(key_path).expanduser().read_text(encoding="utf-8")
-        return cls._from_values(values, source="environment (SNOWFLAKE_* variables)")
+        return cls._from_values(values, source=f"environment ({prefix}_* variables)")
 
     @classmethod
     def from_parameter_store(cls, path: str, client: Any = None) -> Self:

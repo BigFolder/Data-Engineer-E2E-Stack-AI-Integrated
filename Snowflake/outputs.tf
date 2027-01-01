@@ -10,6 +10,18 @@ output "flows_env" {
   EOT
 }
 
+output "dbt_env" {
+  description = "Lines for Flows/.env. Add the key path and passphrase yourself."
+  value       = <<-EOT
+    DBT_SNOWFLAKE_ACCOUNT=${var.organization_name}-${var.account_name}
+    DBT_SNOWFLAKE_USER=${snowflake_service_user.dbt.name}
+    DBT_SNOWFLAKE_ROLE=${snowflake_account_role.dbt.name}
+    DBT_SNOWFLAKE_WAREHOUSE=${snowflake_warehouse.flows.name}
+    DBT_SNOWFLAKE_DATABASE=${snowflake_database.data_stack.name}
+    DBT_SNOWFLAKE_SCHEMA=${snowflake_schema.this["ANALYTICS"].name}
+  EOT
+}
+
 output "aws_tfvars" {
   description = "Paste into AWS/terraform.tfvars."
   value       = var.s3_source == null ? "" : <<-EOT
