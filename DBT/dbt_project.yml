@@ -1,0 +1,21 @@
+name: data_stack
+version: "1.0.0"
+config-version: 2
+profile: data_stack
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  data_stack:
+    # Saves the descriptions as comments in Snowflake, where the text-to-SQL chatbot can read them
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

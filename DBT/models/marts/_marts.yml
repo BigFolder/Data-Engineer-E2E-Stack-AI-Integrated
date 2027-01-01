@@ -1,0 +1,189 @@
+version: 2
+
+models:
+  - name: fct_clothing_reviews
+    description: >
+      One row per customer review of a women's clothing product sold online. Use it for questions about
+      individual reviews, ratings, recommendations and reviewer age. Filter on has_review_text to get the
+      reviews with text. The data has no review dates, product names or prices.
+    columns:
+      - name: review_id
+        description: Unique number of the review. It has no meaning beyond identifying the review.
+        data_tests:
+          - unique
+          - not_null
+      - name: clothing_id
+        description: >
+          Number of the product that was reviewed. The dataset has no product names. Joins to
+          agg_clothing_reviews_by_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('agg_clothing_reviews_by_product')
+                field: clothing_id
+      - name: division_name
+        description: >
+          Broadest product category: General, General Petite (petite sizes), Intimates, or Unknown if the
+          source does not say. One product can be sold in both General and General Petite.
+        data_tests:
+          - not_null
+      - name: department_name
+        description: >
+          Product department: Tops, Dresses, Bottoms, Intimate, Jackets, Trend, or Unknown if the source
+          does not say.
+        data_tests:
+          - not_null
+      - name: class_name
+        description: >
+          Most detailed product category, within a department, such as Knits, Jeans or Swim. Unknown if the
+          source does not say.
+        data_tests:
+          - not_null
+      - name: reviewer_age
+        description: Age of the reviewer in years.
+        data_tests:
+          - not_null
+      - name: rating
+        description: Stars the reviewer gave the product, from 1 (worst) to 5 (best).
+        data_tests:
+          - not_null
+      - name: is_recommended
+        description: >
+          True if the reviewer recommends the product. It usually follows the rating, but some reviewers
+          recommend a product they rated low, or the reverse.
+        data_tests:
+          - not_null
+      - name: positive_feedback_count
+        description: Number of other customers who found the review positive.
+        data_tests:
+          - not_null
+      - name: review_title
+        description: Title the reviewer gave the review. Null if the reviewer gave none.
+      - name: review_text
+        description: >
+          Full text of the review. Null if the reviewer wrote none. The source cuts long reviews off at
+          about 500 characters, often in the middle of a word.
+      - name: has_review_text
+        description: True if the review has text. False for reviews with only a rating.
+        data_tests:
+          - not_null
+      - name: is_possible_duplicate
+        description: >
+          True if a review with a lower review_id has the same product, reviewer age, rating, text and all
+          other values. Most of these have no text, so they could also be different customers who gave the
+          same rating. They are included in the summary tables.
+        data_tests:
+          - not_null
+
+  - name: agg_clothing_reviews_by_department
+    description: >
+      One row per product department, with review counts, ratings and recommendations. Includes a row named
+      Unknown for the reviews without a department.
+    columns:
+      - name: department_name
+        description: >
+          Product department: Tops, Dresses, Bottoms, Intimate, Jackets, Trend, or Unknown if the source
+          does not say.
+        data_tests:
+          - unique
+          - not_null
+      - name: product_count
+        description: Number of different products that were reviewed.
+      - name: review_count
+        description: Number of reviews, with or without text.
+      - name: review_with_text_count
+        description: Number of reviews that have text.
+      - name: average_rating
+        description: >
+          Average rating from 1 (worst) to 5 (best), rounded to 2 decimals. For an average across
+          departments, use fct_clothing_reviews instead of averaging this column.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: low_rating_count
+        description: Number of reviews with a rating of 1 or 2.
+      - name: recommended_count
+        description: Number of reviews that recommend the product.
+      - name: recommended_percentage
+        description: >
+          Percentage of reviews that recommend the product, from 0 to 100, rounded to 1 decimal. For a
+          percentage across departments, divide the sum of recommended_count by the sum of review_count.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: agg_clothing_reviews_by_product
+    description: >
+      One row per reviewed product (clothing_id), with review counts, ratings and recommendations. Most
+      products have very few reviews, so when ranking products, require a minimum review_count such as 10.
+    columns:
+      - name: clothing_id
+        description: Number that identifies the product. The dataset has no product names.
+        data_tests:
+          - unique
+          - not_null
+      - name: department_name
+        description: >
+          Department of the product: Tops, Dresses, Bottoms, Intimate, Jackets, Trend, or Unknown if the
+          source does not say. If its reviews disagree, this is the most common one.
+        data_tests:
+          - not_null
+      - name: class_name
+        description: >
+          Most detailed category of the product, such as Knits, Jeans or Swim. Unknown if the source does
+          not say. If its reviews disagree, this is the most common one.
+        data_tests:
+          - not_null
+      - name: review_count
+        description: Number of reviews of the product, with or without text.
+      - name: review_with_text_count
+        description: Number of reviews of the product that have text.
+      - name: average_rating
+        description: >
+          Average rating from 1 (worst) to 5 (best), rounded to 2 decimals. Unreliable if review_count is
+          low. For an average across products, use fct_clothing_reviews instead of averaging this column.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: low_rating_count
+        description: Number of reviews of the product with a rating of 1 or 2.
+      - name: recommended_count
+        description: Number of reviews that recommend the product.
+      - name: recommended_percentage
+        description: >
+          Percentage of reviews that recommend the product, from 0 to 100, rounded to 1 decimal. For a
+          percentage across products, divide the sum of recommended_count by the sum of review_count.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+unit_tests:
+  - name: test_fct_clothing_reviews_flags_possible_duplicates
+    description: Flags later copies of a review, also when it has no text, but not similar reviews.
+    model: fct_clothing_reviews
+    given:
+      - input: ref('stg_clothing_reviews')
+        rows:
+          - {review_id: 1, clothing_id: 10, reviewer_age: 40, rating: 5, review_text: null}
+          - {review_id: 2, clothing_id: 10, reviewer_age: 40, rating: 5, review_text: null}
+          - {review_id: 3, clothing_id: 10, reviewer_age: 40, rating: 4, review_text: null}
+          - {review_id: 4, clothing_id: 10, reviewer_age: 40, rating: 5, review_text: Nice}
+    expect:
+      rows:
+        - {review_id: 1, is_possible_duplicate: false}
+        - {review_id: 2, is_possible_duplicate: true}
+        - {review_id: 3, is_possible_duplicate: false}
+        - {review_id: 4, is_possible_duplicate: false}

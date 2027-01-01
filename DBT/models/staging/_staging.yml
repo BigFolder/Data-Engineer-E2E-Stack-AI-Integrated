@@ -1,0 +1,187 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: RAW
+    description: Tables loaded by the Prefect flows in Flows/, unchanged from their source files.
+    tables:
+      - name: clothing_reviews
+        description: >
+          Women's E-Commerce Clothing Reviews from Kaggle (CC0), loaded from CSV. One row per review and
+          loaded file. A file with different contents is added next to the old one.
+        columns:
+          - name: review_id
+            description: Row number in the CSV file, starting at 0.
+            data_tests:
+              - not_null
+
+models:
+  - name: stg_clothing_reviews
+    description: >
+      One row per customer review of a clothing product, cleaned. If a review was loaded more than once,
+      only the latest load is kept. Use fct_clothing_reviews for analysis.
+    columns:
+      - name: review_id
+        description: Unique number of the review. It has no meaning beyond identifying the review.
+        data_tests:
+          - unique
+          - not_null
+      - name: clothing_id
+        description: Number of the product that was reviewed. The dataset has no product names.
+        data_tests:
+          - not_null
+      - name: reviewer_age
+        description: Age of the reviewer in years.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 18
+                max_value: 120
+      - name: review_title
+        description: >
+          Title the reviewer gave the review, with HTML codes turned back into characters. Null if the
+          reviewer gave none.
+      - name: review_text
+        description: >
+          Full text of the review, with HTML codes turned back into characters. Null if the reviewer wrote
+          none. The source cuts long reviews off at about 500 characters, often in the middle of a word.
+      - name: has_review_text
+        description: True if the review has text. False for reviews with only a rating.
+        data_tests:
+          - not_null
+      - name: rating
+        description: Stars the reviewer gave the product, from 1 (worst) to 5 (best).
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: is_recommended
+        description: True if the reviewer recommends the product.
+        data_tests:
+          - not_null
+      - name: positive_feedback_count
+        description: Number of other customers who found the review positive.
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 0
+      - name: division_name
+        description: >
+          Broadest product category: General, General Petite (petite sizes) or Intimates. Unknown if missing
+          in the source. The source misspells Intimates as "Initmates", which is corrected here.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [General, General Petite, Intimates, Unknown]
+              config:
+                severity: warn  # A new file could have new categories
+      - name: department_name
+        description: >
+          Product department: Tops, Dresses, Bottoms, Intimate, Jackets or Trend. Unknown if missing in the
+          source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Tops, Dresses, Bottoms, Intimate, Jackets, Trend, Unknown]
+              config:
+                severity: warn
+      - name: class_name
+        description: >
+          Most detailed product category, within a department, such as Knits, Jeans or Swim. Unknown if
+          missing in the source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Blouses
+                  - Casual bottoms
+                  - Chemises
+                  - Dresses
+                  - Fine gauge
+                  - Intimates
+                  - Jackets
+                  - Jeans
+                  - Knits
+                  - Layering
+                  - Legwear
+                  - Lounge
+                  - Outerwear
+                  - Pants
+                  - Shorts
+                  - Skirts
+                  - Sleep
+                  - Sweaters
+                  - Swim
+                  - Trend
+                  - Unknown
+              config:
+                severity: warn
+      - name: source_file
+        description: S3 key of the CSV file the review was loaded from.
+        data_tests:
+          - not_null
+      - name: loaded_at
+        description: When the review was loaded into Snowflake. This is not the date of the review.
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: test_stg_clothing_reviews_keeps_latest_load
+    description: A review that was loaded twice appears once, with the values from the latest load.
+    model: stg_clothing_reviews
+    given:
+      - input: source('raw', 'clothing_reviews')
+        rows:
+          - {review_id: 1, rating: 2, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 5, _source_file: a_new.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 2, rating: 3, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
+    expect:
+      rows:
+        - {review_id: 1, rating: 5, source_file: a_new.csv}
+        - {review_id: 2, rating: 3, source_file: z_old.csv}
+
+  - name: test_stg_clothing_reviews_cleans_values
+    description: Corrects the misspelled division, labels missing categories and cleans up text.
+    model: stg_clothing_reviews
+    given:
+      - input: source('raw', 'clothing_reviews')
+        rows:
+          - review_id: 1
+            division_name: Initmates
+            department_name: Intimate
+            class_name: Swim
+            title: "Soft &amp;amp; warm"
+            review_text: "I&#39;m 5&amp;amp;#39;3&quot;\r\nA & B\nGreat"
+            recommended_ind: 1
+          - review_id: 2
+            division_name: null
+            department_name: null
+            class_name: null
+            title: null
+            review_text: null
+            recommended_ind: 0
+    expect:
+      rows:
+        - review_id: 1
+          division_name: Intimates
+          department_name: Intimate
+          class_name: Swim
+          review_title: "Soft & warm"
+          review_text: "I'm 5'3\"\nA & B\nGreat"
+          has_review_text: true
+          is_recommended: true
+        - review_id: 2
+          division_name: Unknown
+          department_name: Unknown
+          class_name: Unknown
+          review_title: null
+          review_text: null
+          has_review_text: false
+          is_recommended: false
