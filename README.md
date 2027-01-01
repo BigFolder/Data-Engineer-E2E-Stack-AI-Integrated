@@ -177,9 +177,10 @@ flowchart TD
 - **Claude** does the rest: the branch, the work, its own review, the checks, and a pull request that shows what
   was run and what was not.
 
-**A real example:** in [pull request #12](https://github.com/BigFolder/ai-data-stack/pull/12), a check of the five
-Prefect deployments found nothing that blocks deploying them, but some descriptions were wrong about costs and
-logins. Claude corrected the text and listed what it had not tested, GitHub's checks passed, and a person merged it.
+**A real example:** in [pull request #12](https://github.com/BigFolder/ai-data-stack/pull/12), the `prefect-deploy`
+agent checked the five Prefect deployments. Nothing blocked deploying them, but some descriptions were wrong about
+costs and logins. The agent reworded most of the deployment descriptions and Claude edited the rest, GitHub's checks
+passed, and a person merged it.
 
 ### The three agents
 
