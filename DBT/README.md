@@ -36,6 +36,7 @@ python -m poetry -P ../Flows run sqlfluff lint models tests
 | `fct_clothing_reviews` | review | Questions about reviews, and the AI features |
 | `agg_clothing_reviews_by_department` | department | Dashboards |
 | `agg_clothing_reviews_by_product` | product (`clothing_id`) | Dashboards. Most products have only a few reviews |
+| `agg_clothing_reviews_by_age_group` | age group of the reviewer, from 18-24 to 65+ | Dashboards |
 | `int_clothing_reviews_for_ai` (view) | review with text | The text that AI models label and embed |
 | `stg_review_embeddings` (view) | embedding | Every embedding, including those of older texts |
 | `fct_clothing_review_embeddings` | review with text | The chatbot's search by meaning |

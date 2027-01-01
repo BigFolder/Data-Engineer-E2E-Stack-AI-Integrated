@@ -1,4 +1,4 @@
--- Both summaries must add up to the reviews table. Returns a row for each summary that does not.
+-- Each summary must add up to the reviews table. Returns a row for each summary that does not.
 with reviews as (
 
     select
@@ -12,7 +12,11 @@ with reviews as (
 
 summaries as (
 
-    {% for model in ['agg_clothing_reviews_by_department', 'agg_clothing_reviews_by_product'] %}
+    {% for model in [
+        'agg_clothing_reviews_by_department',
+        'agg_clothing_reviews_by_product',
+        'agg_clothing_reviews_by_age_group',
+    ] %}
     select
         '{{ model }}' as model_name,
         sum(review_count) as review_count,
