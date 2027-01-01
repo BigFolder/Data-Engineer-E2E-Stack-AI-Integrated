@@ -5,7 +5,8 @@ seeds:
     description: >
       The right answers for 100 reviews, for measuring how well an AI model labels them. Written by Claude
       Opus 5.6 while building this repo, not by a person, so treat them as a second opinion. The answers
-      for the unseen group were committed before the model being measured had labeled those reviews.
+      for the unseen group were committed before the model being measured had labeled those reviews. The
+      answers for the tuning group were written after reading its first labels, so they favor those.
       A sizing issue counts if the reviewer says so, needed or advises another size than usual, or found
       their usual size too big or small overall. Length, cut or one loose part alone do not count.
     config:

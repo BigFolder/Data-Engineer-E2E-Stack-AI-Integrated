@@ -43,15 +43,28 @@ class ReviewLabels(BaseModel):
         description="Overall opinion. Mixed if real praise and real criticism balance."
     )
     main_topic: Literal["fit", "quality", "style", "comfort", "price", "other"] = Field(
-        description="What the review is mostly about. Sizing and length count as fit."
+        description=(
+            "What decided the reviewer's opinion, or else what most of the review is about. "
+            "fit: size, length, or how it sits on the body. quality: fabric, construction or wear. "
+            "style: looks, color, design or what to wear it with. comfort: how it feels to wear. "
+            "price: value for money. other: anything else, such as being hard to put on."
+        )
     )
     sizing_issue: Literal["runs_small", "runs_large", "none"] = Field(
         description=(
-            "Whether the reviewer found the item smaller or larger than expected for its size. "
-            "None if it was true to size or the review does not say."
+            "Whether shoppers should pick another size than usual. runs_small if the reviewer says "
+            "so, sized up, or found their usual size too small. runs_large if they say so, sized "
+            "down, or found their usual size too big. This also counts if they are happy with the "
+            "size they chose. none if it is true to size, if only the length, the cut or one part "
+            "is off, or if the review does not say."
         )
     )
-    summary: str = Field(description="One sentence of at most 20 words, in plain English.")
+    summary: str = Field(
+        description=(
+            "One short sentence in plain English with only the main point, in about 12 words and "
+            "never more than 20."
+        )
+    )
 
 
 OUTPUT_SCHEMA = transform_schema(ReviewLabels)

@@ -28,7 +28,7 @@ Dotted lines are planned.
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
 | [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3, then builds and tests the dbt models | Working against the deployed infrastructure |
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
-| AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | Tried on 50 reviews in dev |
+| AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | Tried on 100 reviews in dev |
 | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
 | AI: RAG and text-to-SQL | | Planned |
 
@@ -38,25 +38,43 @@ A Prefect flow sends reviews to Claude Haiku 5.5 in batches and saves the labels
 the reviews. It only spends money when told to, stops above a cost limit, and never pays for the same review
 twice. See [Flows/README.md](Flows/README.md#label-the-reviews-with-claude).
 
-The first sample of 50 reviews took two minutes and cost $0.003. At that rate, all 22,641 reviews with text
-would cost about $1.36. Claude did not see the star ratings, so they serve as a rough check:
+So far 100 reviews are labeled, in about two minutes for $0.007. At that rate, all 22,641 reviews with text
+would cost about $1.63. Claude did not see the star ratings, so they serve as a rough check:
 
 | Stars | Reviews | Positive | Mixed | Negative |
 |---|---|---|---|---|
-| 5 | 26 | 25 | 1 | 0 |
-| 4 | 12 | 8 | 4 | 0 |
-| 3 | 7 | 1 | 4 | 2 |
-| 2 | 5 | 0 | 1 | 4 |
+| 5 | 54 | 52 | 2 | 0 |
+| 4 | 21 | 11 | 10 | 0 |
+| 3 | 13 | 1 | 8 | 4 |
+| 2 | 11 | 0 | 1 | 10 |
+| 1 | 1 | 0 | 0 | 1 |
 
-The sample had no 1-star reviews. Two examples:
+Two examples:
 
 | Review | Sentiment | Topic | Sizing | Summary by Claude |
 |---|---|---|---|---|
-| "Worth every single penny. size up - they are very tight!" | positive | fit | runs small | Reviewer finds the item worth the price but says it runs tight and advises sizing up. |
-| "I loved fabric, print and back detail. design, however, was a little too boxy to be flattering on me. even at great price i sent it back." | mixed | style | none | Reviewer loved the fabric, print and back detail but found the boxy design unflattering and returned it. |
+| "I loved fabric, print and back detail. design, however, was a little too boxy to be flattering on me. even at great price i sent it back." | mixed | style | none | Loved fabric, print and back detail, but boxy design wasn't flattering; returned. |
+| "These would have been the perfect black pants! great cut [...] they were just too hard to put on. sending them back, since i don't have an assistant to zip them up whenever i need." | negative | other | none | Great black pants, but the back zipper was too hard to put on alone, so returned. |
 
-Reading all 50 showed two weak spots. Some reviewers who chose another size than usual were not marked as a
-sizing complaint, and "fit" is picked as the topic too readily, once for a zipper that was hard to reach.
+### Measuring a change to the instructions
+
+After the first 50 reviews, the instructions were rewritten to fix summaries that were too long and sizing
+complaints that were missed. Both versions then labeled the same reviews. This is how they scored on 50
+reviews that were not used to improve the instructions, with the right answers committed beforehand:
+
+| Right answers out of 50 | First version | Second version |
+|---|---|---|
+| Main topic | 46 | 49 |
+| Sizing complaint | 46 | 47 |
+| Summary of at most 20 words | 40 | 50 |
+
+The shorter summaries are a clear gain. The other two differences are too small to be sure of. On the first 50
+reviews, topic fell from 49 to 44 and sizing from 47 to 44, but those answers were written after reading the
+first version's labels, so they favor it. Direction of sizing is the main remaining weakness: Claude
+sometimes misses that a reviewer changed size, or turns it around.
+
+The right answers were written by Claude Opus 5.6, which helped build this repo, and not by a person. They are
+in [DBT/seeds/](DBT/seeds/), and `agg_review_label_accuracy` scores every version against them.
 
 ## Claude Code agents
 

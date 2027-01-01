@@ -22,6 +22,23 @@
     "only what is there. Base every label on what the review says, not on what is usual for such",
     "products.",
 ] | join(' ') %}
+{% set topic_rule = [
+    "What decided the reviewer''s opinion, or else what most of the review is about.",
+    "fit: size, length, or how it sits on the body. quality: fabric, construction or wear.",
+    "style: looks, color, design or what to wear it with. comfort: how it feels to wear.",
+    "price: value for money. other: anything else, such as being hard to put on.",
+] | join(' ') %}
+{% set sizing_rule = [
+    "Whether shoppers should pick another size than usual. runs_small if the reviewer says so,",
+    "sized up, or found their usual size too small. runs_large if they say so, sized down, or found",
+    "their usual size too big. This also counts if they are happy with the size they chose. none if",
+    "it is true to size, if only the length, the cut or one part is off, or if the review does not",
+    "say.",
+] | join(' ') %}
+{% set summary_rule = [
+    "One short sentence in plain English with only the main point, in about 12 words and never more",
+    "than 20.",
+] | join(' ') %}
 
 with reviews as (
 
@@ -72,21 +89,21 @@ labeled as (
                         'sentiment': {
                             'type': 'string',
                             'enum': ['positive', 'mixed', 'negative'],
-                            'description': 'Mixed if real praise and real criticism balance.'
+                            'description': 'Overall opinion. Mixed if real praise and real criticism balance.'
                         },
                         'main_topic': {
                             'type': 'string',
                             'enum': ['fit', 'quality', 'style', 'comfort', 'price', 'other'],
-                            'description': 'Sizing and length count as fit.'
+                            'description': '{{ topic_rule }}'
                         },
                         'sizing_issue': {
                             'type': 'string',
                             'enum': ['runs_small', 'runs_large', 'none'],
-                            'description': 'None if true to size, or the review does not say.'
+                            'description': '{{ sizing_rule }}'
                         },
                         'summary': {
                             'type': 'string',
-                            'description': 'One sentence of at most 20 words, in plain English.'
+                            'description': '{{ summary_rule }}'
                         }
                     }
                 }
