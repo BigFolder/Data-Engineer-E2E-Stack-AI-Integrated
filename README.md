@@ -11,7 +11,7 @@ This is a showcase. Everything under "Try it" runs without an AWS or Snowflake a
 flowchart LR
     csv[Clothing reviews CSV] --> s3[S3 bucket, raw/]
     s3 -->|stage S3_RAW| raw[(Snowflake RAW)]
-    raw -.->|dbt models| analytics[(Snowflake ANALYTICS)]
+    raw -->|dbt models| analytics[(Snowflake ANALYTICS)]
     analytics -.-> ai[AI: enrichment, RAG, text-to-SQL]
     prefect[Prefect flows] -->|COPY INTO| raw
     prefect -.->|runs dbt| analytics
@@ -24,7 +24,7 @@ Dotted lines are planned.
 | [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
 | [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3 | Working against the deployed infrastructure |
-| dbt models | | Planned |
+| [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
 | AI features | | Planned |
 
 ## Claude Code agents
@@ -32,7 +32,8 @@ Dotted lines are planned.
 Two agents in `.claude/agents/` help with the work in this repo:
 
 - **dbt-engineer** designs, writes, tests and validates dbt models. Its Snowflake login can read `RAW` and
-  build in the dev `ANALYTICS` schema, and nothing else.
+  build in the dev `ANALYTICS` schema, and nothing else. The `choose-materialization` skill guides it in
+  choosing between views, tables and incremental models.
 - **poetry-deps** upgrades Python libraries, and checks our code for breaking changes first.
 
 ## Data

@@ -236,3 +236,6 @@ crash.log
 
 # Filled-in copy of Snowflake/bootstrap.sql
 *.local.sql
+
+# dbt (target/ and *.log are ignored above)
+dbt_packages/
