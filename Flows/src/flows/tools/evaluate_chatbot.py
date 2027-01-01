@@ -98,9 +98,14 @@ CASES = [
 ]
 
 
+NUMBER_WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+
+
 def is_right(answer: str, expected: Sequence[Any]) -> bool:
     """Check that every expected value is in the answer. Decimals may be rounded to one place."""
     numbers = [float(text.replace(",", "")) for text in re.findall(r"\d[\d,]*(?:\.\d+)?", answer)]
+    words = re.findall(r"[a-z]+", answer.lower())
+    numbers += [number for number, word in enumerate(NUMBER_WORDS) if word in words]
     for value in expected:
         if isinstance(value, int | float | Decimal):
             tolerance = 0 if value == int(value) else 0.0501

@@ -82,8 +82,10 @@ python -m poetry run python -m flows.tools.chat "Which products run small?"
   also refuses anything but a single read-only statement.
 - **Knows the tables from dbt:** it reads the table and column descriptions that dbt saves in Snowflake, so
   improving a description in `DBT/` improves the chatbot.
-- **Limits:** 5 queries per question, 60 seconds per query, and $0.50 per conversation, which `--max-cost`
+- **Limits:** 5 queries per question, 60 seconds per query, and $0.10 per conversation, which `--max-cost`
   changes. Every answer shows what it cost.
+- **Model:** Claude Haiku 5.5 by default. `--model claude-opus-5-6` is more thorough, but costs about 50 times
+  as much.
 - **Data leaves Snowflake:** the rows a query returns are sent to the Claude API.
 
 `flows.tools.evaluate_chatbot` scores it on 13 questions whose right answers come from SQL written by hand.

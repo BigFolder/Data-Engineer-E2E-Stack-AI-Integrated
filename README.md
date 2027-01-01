@@ -14,7 +14,10 @@ flowchart LR
     raw -->|dbt models| analytics[(Snowflake ANALYTICS)]
     analytics -->|review text| claude[Claude API]
     claude -->|labels| raw
-    analytics -.-> ai[AI: RAG, text-to-SQL]
+    user[Question in plain English] --> chatbot[Text-to-SQL chatbot]
+    chatbot <-->|writes the SQL| claude
+    chatbot <-->|read-only SQL| analytics
+    analytics -.-> rag[AI: RAG]
     prefect[Prefect flows] -->|COPY INTO| raw
     prefect -->|runs dbt| analytics
     prefect -->|sends batches| claude
@@ -30,7 +33,8 @@ Dotted lines are planned.
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
 | AI: review labels | Claude reads each review and returns its sentiment, main topic, sizing complaint and a summary | All 22,641 reviews with text processed in dev |
 | AI: review labels in Snowflake Cortex | The same labels, made inside Snowflake by a dbt model | Written, not run: needs a paid Snowflake account |
-| AI: RAG and text-to-SQL | | Planned |
+| AI: text-to-SQL chatbot | Answers questions in plain English with SQL that Claude writes, through a read-only login | Working in dev: 13 of 13 test questions right |
+| AI: RAG | | Planned |
 
 ## Review labels from Claude
 
@@ -87,6 +91,30 @@ sometimes misses that a reviewer changed size, or turns it around.
 
 The right answers were written by Claude Opus 5.6, which helped build this repo, and not by a person. They are
 in [DBT/seeds/](DBT/seeds/), and `agg_review_label_accuracy` scores every version against them.
+
+## Asking questions in plain English
+
+A chatbot turns a question into SQL, runs it in Snowflake, and shows the answer together with the SQL and the
+cost. A shortened example:
+
+```
+You: Which jeans should get a note that they run small or large?
+
+Product 1038 (67 labeled reviews): 40.3% say it runs large.
+Product 1030 (69 labeled reviews): 30.4% say it runs small.
+Product 1028 (81 labeled reviews): 21.0% say it runs large.
+```
+
+- **It cannot change data.** It has its own Snowflake login that can only read the finished tables. Attempts to
+  create a table, delete or update rows, or read `RAW` with that login were all refused by Snowflake itself.
+- **It learns the tables from dbt.** The descriptions in the dbt project are saved in Snowflake, and the
+  chatbot reads them there.
+- **It admits what it does not know.** The data has no review dates, so "Which month had the most reviews?"
+  gets that explanation instead of a made-up month.
+
+It is tested on 13 questions, scored against SQL written by hand. Claude Haiku 5.5, the cheapest model, got
+**13 of 13 right at about $0.001 per question**. The questions are fairly direct, so this does not show how it
+does on vague or complicated ones.
 
 ## Claude Code agents
 

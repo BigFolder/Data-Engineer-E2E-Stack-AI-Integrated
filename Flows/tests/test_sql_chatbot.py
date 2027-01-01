@@ -78,6 +78,7 @@ def make_chatbot(*responses, rows=(), **options):
 
     connection.query.side_effect = query
     claude = FakeClaude(*responses)
+    options = {"model": "claude-opus-5-6", **options}
     return SqlChatbot(connection, claude, **options), claude, connection
 
 
@@ -195,7 +196,7 @@ def test_long_results_are_cut_with_a_note(monkeypatch):
 
 
 def test_printed_answer_shows_all_sql():
-    answer = Answer("Yes.", [QueryRun("select x", error="no x"), QueryRun("select 1")], 0.0123)
+    answer = Answer("**Yes.**", [QueryRun("select x", error="no x"), QueryRun("select 1")], 0.0123)
     text = format_answer(answer)
     assert text.startswith("Yes.") and text.endswith("($0.0123)")
     assert text.index("failed") < text.index("select x") < text.index("select 1")

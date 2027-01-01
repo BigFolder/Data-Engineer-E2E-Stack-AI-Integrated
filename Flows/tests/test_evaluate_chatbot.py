@@ -13,6 +13,8 @@ from flows.tools.evaluate_chatbot import CASES, is_right
         ("Product 1030.", [1030, Decimal("30.43")], False),
         ("There are 1,187 reviews.", [1187], True),
         ("There are 1,187 reviews.", [187], False),
+        ("Nine of the 821 reviews.", [9], True),
+        ("None of the 821 reviews.", [1], False),
         ("Mostly fit: 52.9%.", ["fit", 52.94], True),
         ("Mostly outfits: 52.9%.", ["fit", 52.94], False),
     ],

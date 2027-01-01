@@ -18,7 +18,10 @@ from flows.classes.snowflake import SnowflakeConnection, check_read_only
 
 CHATBOT_PREFIX = "CHATBOT_SNOWFLAKE"
 
-DEFAULT_MODEL = "claude-opus-5-6"
+# The cheapest model, which answers every question in tools/evaluate_chatbot.py correctly
+DEFAULT_MODEL = "claude-haiku-5-5"
+# US dollars for one conversation
+DEFAULT_MAX_COST = 0.10
 EFFORT = "medium"
 # Per request. Includes the model's thinking, which is billed as output
 MAX_TOKENS = 8192
@@ -136,7 +139,7 @@ class SqlChatbot:
         connection: SnowflakeConnection,
         client: anthropic.Anthropic | None = None,
         model: str = DEFAULT_MODEL,
-        max_cost: float = 0.50,
+        max_cost: float = DEFAULT_MAX_COST,
     ) -> None:
         if model not in PRICES:
             raise ValueError(f"No prices known for {model}. Choose from: {', '.join(PRICES)}")

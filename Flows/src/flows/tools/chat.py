@@ -12,6 +12,7 @@ import anthropic
 from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings
 from flows.classes.sql_chatbot import (
     CHATBOT_PREFIX,
+    DEFAULT_MAX_COST,
     DEFAULT_MODEL,
     PRICES,
     Answer,
@@ -21,7 +22,8 @@ from flows.classes.sql_chatbot import (
 
 
 def format_answer(answer: Answer) -> str:
-    parts = [answer.text]
+    # Claude sometimes uses bold although it is told not to, and a terminal shows the asterisks
+    parts = [answer.text.replace("**", "")]
     for query in answer.queries:
         title = "SQL" if query.error is None else "SQL that failed, and was corrected or dropped"
         parts.append(f"--- {title}\n{query.sql.strip()}")
@@ -53,8 +55,8 @@ def main() -> None:
     parser.add_argument(
         "--max-cost",
         type=float,
-        default=0.50,
-        help="US dollars for the conversation (default: 0.50)",
+        default=DEFAULT_MAX_COST,
+        help=f"US dollars for the conversation (default: {DEFAULT_MAX_COST:.2f})",
     )
     args = parser.parse_args()
 
