@@ -101,6 +101,12 @@ On AWS the same flows could run as ECS tasks. This is not built here. The differ
 | CPU and memory | Shared with everything on this computer | Set for each task |
 | Settings come from | `.env` | Parameter Store and an IAM role |
 
+**Why not Terraform?** Prefect has an [official Terraform provider](https://github.com/PrefectHQ/terraform-provider-prefect)
+for Prefect 3, which can manage deployments and schedules too. This repo uses `prefect.yaml` because
+`prefect deploy` reads each flow's parameters from its code, while in Terraform that schema is written by hand.
+Terraform would be a good fit for the infrastructure of an ECS setup, such as the cluster, IAM roles and worker,
+with the deployments staying in `prefect.yaml`.
+
 ## Ask questions in plain English
 
 A text-to-SQL chatbot: you type a question, Claude writes the SQL, Snowflake runs it, and you get the answer
