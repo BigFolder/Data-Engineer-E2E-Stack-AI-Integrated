@@ -1,3 +1,4 @@
+-- One row per review, ready to use. The summary tables are built from it.
 with reviews as (
 
     select * from {{ ref('stg_clothing_reviews') }}

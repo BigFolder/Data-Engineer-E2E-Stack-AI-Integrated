@@ -1,5 +1,15 @@
 """Loads the Women's E-Commerce Clothing Reviews dataset into RAW, and builds its dbt models.
 
+The flow at the bottom runs these steps in order, and stops at the first one that fails:
+
+1. Upload the CSV to S3.
+2. Copy it from S3 into the RAW.CLOTHING_REVIEWS table.
+3. Check that every row arrived.
+4. Build and test the dbt models that use the reviews.
+
+In Prefect, a flow is the whole job and a task is one step of it. Each task shows up by name in the
+Prefect UI, and can be retried without starting over.
+
 Dataset (CC0): https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews
 """
 
@@ -14,6 +24,7 @@ from flows.classes.retries import RETRY_DELAYS, is_worth_retrying
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
 
+# Name in the CSV, name in Snowflake, and type. The order must match the file
 CLOTHING_REVIEWS = CsvTable(
     name="CLOTHING_REVIEWS",
     folder="clothing_reviews",
@@ -84,6 +95,7 @@ def build_dbt_models() -> None:
     configure_dbt()
     PrefectDbtRunner().invoke(
         [
+            # "build" creates the models and runs their tests. The + means "and everything after it"
             "build",
             *("--select", "source:raw.clothing_reviews+"),
             *("--exclude", "source:raw.claude_review_labels+"),

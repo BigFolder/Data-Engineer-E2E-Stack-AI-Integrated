@@ -1,3 +1,5 @@
+"""The smallest possible flow: a starting point for new ones, and a check that Prefect works."""
+
 from prefect import flow, task
 
 

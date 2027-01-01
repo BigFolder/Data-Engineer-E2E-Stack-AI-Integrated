@@ -28,6 +28,7 @@ resource "snowflake_grant_account_role" "chatbot_to_user" {
   user_name = snowflake_service_user.chatbot.name
 }
 
+# USAGE lets the role run queries and find the tables. It does not allow changing anything.
 resource "snowflake_grant_privileges_to_account_role" "chatbot_warehouse" {
   provider = snowflake.security
 

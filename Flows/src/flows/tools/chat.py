@@ -22,6 +22,7 @@ from flows.classes.sql_chatbot import (
 
 
 def format_answer(answer: Answer) -> str:
+    """Put the answer, every query behind it and the cost into one text."""
     # Claude sometimes uses bold although it is told not to, and a terminal shows the asterisks
     parts = [answer.text.replace("**", "")]
     for query in answer.queries:
@@ -62,6 +63,7 @@ def main() -> None:
 
     # Windows terminals cannot print every character
     sys.stdout.reconfigure(errors="replace")
+    # The chatbot's own login, which can only read
     with SnowflakeConnection(SnowflakeSettings.load(CHATBOT_PREFIX)) as connection:
         chatbot = SqlChatbot(connection, model=args.model, max_cost=args.max_cost)
         if not args.question:

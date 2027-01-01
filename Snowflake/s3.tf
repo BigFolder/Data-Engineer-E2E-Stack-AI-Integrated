@@ -1,6 +1,8 @@
 # Read access to the S3 bucket managed in AWS/. Created once s3_source is set.
 # No AWS keys are stored in Snowflake: it assumes an IAM role instead.
 
+# The trust between Snowflake and AWS: which role to assume, and which folder it may be used for.
+# "count" creates one if s3_source is set, and none if it is not.
 resource "snowflake_storage_integration_aws" "s3" {
   count = var.s3_source == null ? 0 : 1
 
@@ -12,6 +14,7 @@ resource "snowflake_storage_integration_aws" "s3" {
   comment                   = "Managed by Terraform."
 }
 
+# The name that SQL uses for that folder, as in: copy into ... from @S3_RAW
 resource "snowflake_stage_external_s3" "raw" {
   count = var.s3_source == null ? 0 : 1
 
@@ -23,6 +26,7 @@ resource "snowflake_stage_external_s3" "raw" {
   comment             = "Source files in S3. Managed by Terraform."
 }
 
+# Lets the flows read files from the stage
 resource "snowflake_grant_privileges_to_account_role" "stage" {
   provider = snowflake.security
   count    = var.s3_source == null ? 0 : 1

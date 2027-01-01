@@ -1,3 +1,5 @@
+-- Cleans the reviews as they were loaded: keeps the newest copy of each, fixes the text, and gives
+-- the columns clear names. Everything about reviews is built on this model.
 with source as (
 
     select

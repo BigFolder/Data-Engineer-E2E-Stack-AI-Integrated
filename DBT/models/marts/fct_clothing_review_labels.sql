@@ -1,6 +1,8 @@
+-- One row per review with the labels to use: the newest usable ones for the current text.
 with labels as (
 
     select * from {{ ref('stg_claude_review_labels') }}
+    -- Claude refused the others or did not finish
     where status = 'ok'
 
 ),
@@ -26,6 +28,7 @@ latest as (
         on
             labels.review_id = inputs.review_id
             and labels.input_hash = inputs.input_hash
+    -- qualify filters on the row number: 1 is the newest label of each review
     qualify row_number() over (
         partition by labels.review_id
         order by labels.labeled_at desc, labels.batch_id desc

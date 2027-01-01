@@ -1,3 +1,4 @@
+-- One row per product: how it does in the AI model's labels, such as how often it runs small.
 with labels as (
 
     select * from {{ ref('fct_clothing_review_labels') }}

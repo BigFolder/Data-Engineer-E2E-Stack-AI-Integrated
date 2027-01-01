@@ -1,3 +1,4 @@
+-- One row per product, with the same measures as the summary by department.
 with reviews as (
 
     select * from {{ ref('fct_clothing_reviews') }}

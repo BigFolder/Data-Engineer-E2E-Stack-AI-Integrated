@@ -70,6 +70,8 @@ resource "snowflake_grant_privileges_to_account_role" "dbt_raw_schema" {
   }
 }
 
+# Snowflake treats tables that exist now and tables made later as two separate grants, so both are
+# needed.
 resource "snowflake_grant_privileges_to_account_role" "dbt_raw_existing_tables" {
   provider = snowflake.security
 

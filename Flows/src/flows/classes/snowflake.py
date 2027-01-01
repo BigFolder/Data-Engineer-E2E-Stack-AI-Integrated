@@ -1,4 +1,9 @@
-"""Snowflake connection using key-pair authentication."""
+"""Snowflake connection using key-pair authentication.
+
+All our Python code reaches Snowflake through here. Only dbt and Terraform connect by
+themselves. Snowflake holds the public key, and we prove who we are with the private key, which
+is never sent.
+"""
 
 import os
 import re
@@ -13,7 +18,9 @@ from dotenv import load_dotenv
 
 DEFAULT_PREFIX = "SNOWFLAKE"
 
+# The only statements that check_read_only lets through
 READ_ONLY_STARTS = ("select", "with", "show", "describe", "desc", "explain")
+# Spaces and comments at the start, which could otherwise hide the first word
 _COMMENTS = re.compile(r"\A(\s+|--[^\n]*(\n|\Z)|/\*.*?\*/)*", re.DOTALL)
 
 
@@ -54,6 +61,7 @@ class SnowflakeSettings:
             "schema",
         )
         values = {name: os.getenv(f"{prefix}_{name.upper()}") for name in names}
+        # .env holds the path of the key, not the key itself
         key_path = os.getenv(f"{prefix}_PRIVATE_KEY_PATH")
         if key_path:
             values["private_key"] = Path(key_path).expanduser().read_text(encoding="utf-8")
@@ -76,6 +84,7 @@ class SnowflakeSettings:
 
     @classmethod
     def _from_values(cls, values: Mapping[str, str | None], source: str) -> Self:
+        # Keep only the settings that exist above, and treat empty ones as missing
         known = {name: values.get(name) or None for name in cls.__dataclass_fields__}
         missing = [name for name in ("account", "user", "private_key") if not known[name]]
         if missing:
@@ -97,6 +106,7 @@ class SnowflakeConnection:
     def __enter__(self) -> Self:
         settings = self._settings
         self._connection = snowflake.connector.connect(
+            # Log in with a token signed by the private key
             authenticator="SNOWFLAKE_JWT",
             account=settings.account,
             user=settings.user,
@@ -126,6 +136,7 @@ class SnowflakeConnection:
         """
         if self._connection is None:
             raise RuntimeError("Use SnowflakeConnection in a 'with' block")
+        # DictCursor returns rows as {"COLUMN": value}
         with self._connection.cursor(snowflake.connector.DictCursor) as cursor:
             cursor.execute(sql, params)
             return cursor.fetchall() if max_rows is None else cursor.fetchmany(max_rows)
