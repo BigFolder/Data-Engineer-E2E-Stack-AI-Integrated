@@ -5,8 +5,10 @@ Dataset (CC0): https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-cloth
 
 import argparse
 from pathlib import Path
+from typing import Any
 
 from prefect import flow, task
+from snowflake.connector.errors import ProgrammingError
 
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
@@ -30,7 +32,29 @@ CLOTHING_REVIEWS = CsvTable(
 )
 
 
-@task
+# Waits between attempts, in seconds. Repeating a task is safe, because files that are already
+# uploaded or loaded are skipped.
+RETRY_DELAYS = [10, 30, 60]
+
+
+def is_worth_retrying(task: Any, task_run: Any, state: Any) -> bool:
+    """Retry outages and timeouts, but not errors that would fail the same way again."""
+    try:
+        state.result()
+    except (ValueError, FileNotFoundError, ProgrammingError):
+        # A bad file, a wrong path, or SQL or data that Snowflake rejects
+        return False
+    except Exception:
+        return True
+    return False
+
+
+@task(
+    name="Upload CSV to S3",
+    retries=len(RETRY_DELAYS),
+    retry_delay_seconds=RETRY_DELAYS,
+    retry_condition_fn=is_worth_retrying,
+)
 def upload_to_s3(csv_path: Path) -> tuple[str, int]:
     """Check the file and upload it. Returns its S3 key and row count."""
     with SnowflakeConnection() as connection:
@@ -39,7 +63,12 @@ def upload_to_s3(csv_path: Path) -> tuple[str, int]:
         return loader.upload(csv_path), rows
 
 
-@task
+@task(
+    name="Copy into Snowflake",
+    retries=len(RETRY_DELAYS),
+    retry_delay_seconds=RETRY_DELAYS,
+    retry_condition_fn=is_worth_retrying,
+)
 def copy_into_snowflake() -> int:
     """Load files that are not in the table yet. Returns the number of rows added."""
     with SnowflakeConnection() as connection:
@@ -48,7 +77,12 @@ def copy_into_snowflake() -> int:
         return loader.load()
 
 
-@task
+@task(
+    name="Check row count",
+    retries=len(RETRY_DELAYS),
+    retry_delay_seconds=RETRY_DELAYS,
+    retry_condition_fn=is_worth_retrying,
+)
 def check_row_count(key: str, expected: int) -> None:
     """Fail if the table does not hold every row of the file exactly once."""
     with SnowflakeConnection() as connection:

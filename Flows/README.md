@@ -35,6 +35,9 @@ The flow checks the file, uploads it to S3, copies it into `RAW.CLOTHING_REVIEWS
 row arrived exactly once. Running it again with the same file adds nothing. A file with different contents
 is added next to the old one, so `_SOURCE_FILE` and `_LOADED_AT` record where each row came from.
 
+Outages and timeouts are retried up to three times. Errors that would only repeat, such as a malformed CSV
+or rejected SQL, fail straight away.
+
 To load another CSV, define a `CsvTable` as in `pipelines/clothing_reviews.py`.
 
 You may see warnings about `credentials-login` from `snowflake.connector`. They are harmless.
