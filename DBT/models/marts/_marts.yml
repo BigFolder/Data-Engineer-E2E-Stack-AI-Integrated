@@ -364,7 +364,8 @@ models:
   - name: agg_review_label_accuracy
     description: >
       One row per AI model, version of its instructions and group of reviews, with how many labels match
-      the expected ones. Use the unseen group to judge a version, because the instructions were not
+      the expected ones. Each review counts once per version, with its newest answer. Answers without usable
+      labels count as wrong. Use the unseen group to judge a version, because the instructions were not
       improved on those reviews.
     columns:
       - name: model_name
@@ -468,6 +469,35 @@ unit_tests:
     expect:
       rows:
         - {review_id: 1, rating: 5, sentiment: positive}
+
+  - name: test_agg_review_label_accuracy_counts_each_review_once
+    description: >
+      A review that was labeled twice with the same instructions counts once, with its newest answer, also
+      if that one is unusable. If the times are equal, the highest batch ID counts.
+    model: agg_review_label_accuracy
+    given:
+      - input: ref('stg_claude_review_labels')
+        rows:
+          # Labeled wrong first, and right later
+          - {review_id: 1, model_name: m, prompt_version: v1, batch_id: a, main_topic: style, sizing_issue: none, summary: Nice, labeled_at: "2026-01-01"}
+          - {review_id: 1, model_name: m, prompt_version: v1, batch_id: b, main_topic: fit, sizing_issue: runs_small, summary: Nice, labeled_at: "2026-01-03"}
+          # Labeled right first, and then without usable labels
+          - {review_id: 2, model_name: m, prompt_version: v1, batch_id: a, main_topic: fit, sizing_issue: none, summary: Nice, labeled_at: "2026-01-02"}
+          - {review_id: 2, model_name: m, prompt_version: v1, batch_id: b, main_topic: null, sizing_issue: null, summary: null, labeled_at: "2026-01-03"}
+          # Saved at the same time in two batches
+          - {review_id: 3, model_name: m, prompt_version: v1, batch_id: b, main_topic: fit, sizing_issue: none, summary: Nice, labeled_at: "2026-01-03"}
+          - {review_id: 3, model_name: m, prompt_version: v1, batch_id: a, main_topic: style, sizing_issue: runs_large, summary: Nice, labeled_at: "2026-01-03"}
+          # Another version of the instructions is scored separately
+          - {review_id: 1, model_name: m, prompt_version: v2, batch_id: c, main_topic: style, sizing_issue: runs_small, summary: Nice, labeled_at: "2026-01-04"}
+      - input: ref('clothing_review_expected_labels')
+        rows:
+          - {review_id: 1, review_group: unseen, expected_main_topic: fit, expected_sizing_issue: runs_small}
+          - {review_id: 2, review_group: unseen, expected_main_topic: fit, expected_sizing_issue: none}
+          - {review_id: 3, review_group: unseen, expected_main_topic: fit, expected_sizing_issue: none}
+    expect:
+      rows:
+        - {prompt_version: v1, review_count: 3, right_topic_count: 2, right_sizing_count: 2, short_summary_count: 2, first_labeled_at: "2026-01-01"}
+        - {prompt_version: v2, review_count: 1, right_topic_count: 0, right_sizing_count: 1, short_summary_count: 1, first_labeled_at: "2026-01-04"}
 
   - name: test_fct_clothing_reviews_flags_possible_duplicates
     description: Flags later copies of a review, also when it has no text, but not similar reviews.

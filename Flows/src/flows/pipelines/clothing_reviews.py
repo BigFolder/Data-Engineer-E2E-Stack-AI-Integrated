@@ -2,10 +2,15 @@
 
 The flow at the bottom runs these steps in order, and stops at the first one that fails:
 
-1. Upload the CSV to S3.
-2. Copy it from S3 into the RAW.CLOTHING_REVIEWS table.
-3. Check that every row arrived.
-4. Build and test the dbt models that use the reviews.
+1. Check the CSV: its columns, empty values, repeated IDs and size. A bad file stops here, before it
+   reaches S3 or Snowflake.
+2. Upload it to S3.
+3. Copy it from S3 into the RAW.CLOTHING_REVIEWS table, in place of any rows it loaded before.
+4. Check that every row arrived.
+5. Build and test the dbt models that use the reviews. They read the file that was loaded last.
+
+Running it again with the same file gives the same tables. To go back to an earlier version of the
+data, run it with that file.
 
 In Prefect, a flow is the whole job and a task is one step of it. Each task shows up by name in the
 Prefect UI, and can be retried without starting over.
@@ -24,24 +29,43 @@ from flows.classes.retries import RETRY_DELAYS, is_worth_retrying
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
 
-# Name in the CSV, name in Snowflake, and type. The order must match the file
+# Name in the CSV, name in Snowflake, and type. The order must match the file.
+# max_empty is above what the dataset has: 16% of titles, 4% of texts and 0.1% of categories are
+# empty, and nothing else
 CLOTHING_REVIEWS = CsvTable(
     name="CLOTHING_REVIEWS",
     folder="clothing_reviews",
     columns=(
-        CsvColumn("", "REVIEW_ID", "number"),  # This column has no name in the CSV
+        CsvColumn("", "REVIEW_ID", "number", unique=True),  # This column has no name in the CSV
         CsvColumn("Clothing ID", "CLOTHING_ID", "number"),
         CsvColumn("Age", "AGE", "number"),
-        CsvColumn("Title", "TITLE", "varchar"),
-        CsvColumn("Review Text", "REVIEW_TEXT", "varchar"),
+        CsvColumn("Title", "TITLE", "varchar", max_empty=0.25),
+        CsvColumn("Review Text", "REVIEW_TEXT", "varchar", max_empty=0.10),
         CsvColumn("Rating", "RATING", "number"),
         CsvColumn("Recommended IND", "RECOMMENDED_IND", "number"),
         CsvColumn("Positive Feedback Count", "POSITIVE_FEEDBACK_COUNT", "number"),
-        CsvColumn("Division Name", "DIVISION_NAME", "varchar"),
-        CsvColumn("Department Name", "DEPARTMENT_NAME", "varchar"),
-        CsvColumn("Class Name", "CLASS_NAME", "varchar"),
+        CsvColumn("Division Name", "DIVISION_NAME", "varchar", max_empty=0.01),
+        CsvColumn("Department Name", "DEPARTMENT_NAME", "varchar", max_empty=0.01),
+        CsvColumn("Class Name", "CLASS_NAME", "varchar", max_empty=0.01),
     ),
 )
+
+
+@task(
+    name="Check the CSV",
+    retries=len(RETRY_DELAYS),
+    retry_delay_seconds=RETRY_DELAYS,
+    retry_condition_fn=is_worth_retrying,
+)
+def check_csv(csv_path: Path, allow_fewer_rows: bool) -> int:
+    """Fail if the file looks wrong, before anything is uploaded. Returns its row count."""
+    with SnowflakeConnection() as connection:
+        loader = S3CsvLoader(connection, CLOTHING_REVIEWS)
+        rows = loader.check_file(csv_path)
+        loader.create_table()
+        if not allow_fewer_rows:
+            loader.check_size(rows)
+        return rows
 
 
 @task(
@@ -50,12 +74,10 @@ CLOTHING_REVIEWS = CsvTable(
     retry_delay_seconds=RETRY_DELAYS,
     retry_condition_fn=is_worth_retrying,
 )
-def upload_to_s3(csv_path: Path) -> tuple[str, int]:
-    """Check the file and upload it. Returns its S3 key and row count."""
+def upload_to_s3(csv_path: Path) -> str:
+    """Upload the file, unless S3 already has it. Returns its S3 key."""
     with SnowflakeConnection() as connection:
-        loader = S3CsvLoader(connection, CLOTHING_REVIEWS)
-        rows = loader.check_file(csv_path)
-        return loader.upload(csv_path), rows
+        return S3CsvLoader(connection, CLOTHING_REVIEWS).upload(csv_path)
 
 
 @task(
@@ -64,12 +86,10 @@ def upload_to_s3(csv_path: Path) -> tuple[str, int]:
     retry_delay_seconds=RETRY_DELAYS,
     retry_condition_fn=is_worth_retrying,
 )
-def copy_into_snowflake() -> int:
-    """Load files that are not in the table yet. Returns the number of rows added."""
+def copy_into_snowflake(key: str, expected: int) -> int:
+    """Put the file's rows in the table, replacing those of an earlier run. Returns how many."""
     with SnowflakeConnection() as connection:
-        loader = S3CsvLoader(connection, CLOTHING_REVIEWS)
-        loader.create_table()
-        return loader.load()
+        return S3CsvLoader(connection, CLOTHING_REVIEWS).load(key, expected)
 
 
 @task(
@@ -104,17 +124,30 @@ def build_dbt_models() -> None:
 
 
 @flow(name="clothing-reviews", log_prints=True)
-def clothing_reviews_flow(csv_path: Path) -> int:
-    """Load the CSV into Snowflake through S3, then build its models. Returns the rows added."""
-    key, expected = upload_to_s3(csv_path)
-    added = copy_into_snowflake()
+def clothing_reviews_flow(csv_path: Path, allow_fewer_rows: bool = False) -> int:
+    """Load the CSV into Snowflake through S3, then build its models. Returns the rows loaded.
+
+    Args:
+        csv_path: The CSV file. It replaces the reviews in use, so it must have all of them.
+        allow_fewer_rows: Turn on if the file is meant to have over 10% fewer rows than the one in
+            use.
+    """
+    expected = check_csv(csv_path, allow_fewer_rows)
+    key = upload_to_s3(csv_path)
+    loaded = copy_into_snowflake(key, expected)
     check_row_count(key, expected)
-    print(f"Added {added} rows. {key} has all {expected} rows in Snowflake.")
+    print(f"Loaded {loaded} rows. {key} has all {expected} rows in Snowflake.")
     build_dbt_models()
-    return added
+    return loaded
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Load the clothing reviews CSV into Snowflake")
     parser.add_argument("csv_path", type=Path)
-    clothing_reviews_flow(parser.parse_args().csv_path)
+    parser.add_argument(
+        "--allow-fewer-rows",
+        action="store_true",
+        help="load the file even if it has over 10%% fewer rows than the one in use",
+    )
+    args = parser.parse_args()
+    clothing_reviews_flow(args.csv_path, args.allow_fewer_rows)

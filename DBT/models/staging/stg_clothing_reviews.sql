@@ -1,5 +1,5 @@
--- Cleans the reviews as they were loaded: keeps the newest copy of each, fixes the text, and gives
--- the columns clear names. Everything about reviews is built on this model.
+-- Cleans the reviews as they were loaded: keeps the file that was loaded last, fixes the text, and
+-- gives the columns clear names. Everything about reviews is built on this model.
 with source as (
 
     select
@@ -20,15 +20,19 @@ with source as (
 
 ),
 
-latest_load as (
+current_file as (
 
-    -- The loader adds a changed file next to the old one, so a review can be in RAW more than once
+    -- Each file holds the whole dataset, and RAW keeps the older ones. Only the file loaded last
+    -- counts, so reviews that it no longer has disappear, and loading an older file again brings
+    -- its values back. A review_id that is repeated inside the file is kept on purpose: the unique
+    -- test must see it, and stop the tables from being built.
     select *
     from source
-    qualify row_number() over (
-        partition by review_id
-        order by _loaded_at desc, _source_file desc
-    ) = 1
+    -- Compares files, not load times, because the rows of one file can differ slightly in time.
+    -- "is not distinct from" also keeps rows without a file name, so that a test reports them.
+    qualify _source_file is not distinct from first_value(_source_file) over (
+        order by _loaded_at desc nulls last, _source_file desc nulls last
+    )
 
 ),
 
@@ -54,7 +58,7 @@ cleaned as (
         coalesce(class_name, 'Unknown') as class_name,
         _source_file as source_file,
         _loaded_at as loaded_at,
-    from latest_load
+    from current_file
 
 )
 

@@ -1,11 +1,13 @@
 """Loads CSV files into Snowflake through S3.
 
-1. check_file: stop early if the file does not look as expected.
-2. upload: put the file in S3.
-3. create_table: create the table on the first run.
-4. load: Snowflake copies the rows from S3 by itself, which is much faster than sending them one by
-   one.
-5. count_rows: lets the caller check that every row arrived.
+1. check_file: stop before anything is uploaded if the file has the wrong columns, too many empty
+   values or repeated IDs.
+2. create_table: create the table on the first run.
+3. check_size: stop if the file has far fewer rows than the one in use, because it may be cut off.
+4. upload: put the file in S3.
+5. load: Snowflake copies the rows from S3 by itself, which is much faster than sending them one by
+   one. They replace the rows that an earlier run loaded from the same file.
+6. count_rows: lets the caller check that every row arrived.
 
 A stage is Snowflake's name for a place to read files from, here a folder in our S3 bucket.
 pipelines/clothing_reviews.py runs these steps.
@@ -28,14 +30,23 @@ from flows.classes.snowflake import SnowflakeConnection
 _IDENTIFIER = re.compile(r"[A-Z][A-Z0-9_]*")
 _FOLDER = re.compile(r"[a-z0-9_]+")
 
+# A file with a smaller share of the current rows than this is probably cut off
+MIN_SHARE_OF_CURRENT_ROWS = 0.9
+
 
 @dataclass(frozen=True)
 class CsvColumn:
-    """A CSV column and the table column it is loaded into."""
+    """A CSV column and the table column it is loaded into.
+
+    max_empty is the largest share of rows that may have no value, from 0 to 1. Set it a bit above
+    what is normal, so that a sudden jump stops the load.
+    """
 
     header: str
     name: str
     type: str
+    max_empty: float = 0
+    unique: bool = False
 
 
 @dataclass(frozen=True)
@@ -58,8 +69,9 @@ class CsvTable:
 class S3CsvLoader:
     """Uploads CSV files to the S3 folder behind a Snowflake stage, and copies them into a table.
 
-    Loading the same file twice is safe: S3 file names include a hash of the contents, and
-    Snowflake skips files it has already loaded.
+    Loading the same file twice is safe: S3 file names are a hash of the contents, and a load first
+    deletes the rows that came from the same file. Loading an older file again makes it the newest
+    one, so that is also the way back from a bad file.
     """
 
     def __init__(
@@ -77,7 +89,10 @@ class S3CsvLoader:
         self._s3 = s3_client or boto3.client("s3")
 
     def check_file(self, path: Path) -> int:
-        """Check the header and the width of every row, and return the number of data rows."""
+        """Check the file's columns and values, and return the number of data rows.
+
+        Runs before the upload, so a bad file never reaches S3 or Snowflake.
+        """
         # utf-8-sig also accepts the invisible mark that Excel puts at the start of a file
         expected = [column.header for column in self._table.columns]
         with path.open(encoding="utf-8-sig", newline="") as file:
@@ -86,6 +101,9 @@ class S3CsvLoader:
             if header != expected:
                 raise ValueError(f"{path.name}: expected columns {expected}, found {header}")
             rows = 0
+            empty = [0] * len(expected)
+            seen: list[set[str]] = [set() for _ in expected]
+            repeated = [0] * len(expected)
             for row in reader:
                 if len(row) != len(expected):
                     raise ValueError(
@@ -93,7 +111,43 @@ class S3CsvLoader:
                         f"{len(row)} columns, expected {len(expected)}"
                     )
                 rows += 1
+                for i, column in enumerate(self._table.columns):
+                    value = row[i].strip()
+                    if not value:
+                        empty[i] += 1
+                    elif column.unique:
+                        repeated[i] += value in seen[i]
+                        seen[i].add(value)
+        if not rows:
+            raise ValueError(f"{path.name}: the file has no data rows")
+
+        # List every problem at once, so nobody has to fix them one run at a time
+        problems = []
+        for i, column in enumerate(self._table.columns):
+            if empty[i] > column.max_empty * rows:
+                problems.append(
+                    f"{column.name} is empty in {empty[i]} of {rows} rows "
+                    f"(allowed: {column.max_empty:.0%})"
+                )
+            if repeated[i]:
+                problems.append(f"{column.name} repeats an earlier value in {repeated[i]} rows")
+        if problems:
+            raise ValueError(f"{path.name}: {'; '.join(problems)}")
         return rows
+
+    def check_size(self, rows: int) -> None:
+        """Fail if a file has far fewer rows than the one in use. The table must exist."""
+        result = self._connection.query(
+            f"select count(*) as ROW_COUNT from {self._table.name} where _SOURCE_FILE = "
+            f"(select _SOURCE_FILE from {self._table.name} "
+            "order by _LOADED_AT desc, _SOURCE_FILE desc limit 1)"
+        )
+        current = result[0]["ROW_COUNT"]
+        if rows < MIN_SHARE_OF_CURRENT_ROWS * current:
+            raise ValueError(
+                f"The file has {rows} rows, but the one in use has {current}. It may be cut off. "
+                "If it is right, allow fewer rows"
+            )
 
     def upload(self, path: Path) -> str:
         """Upload a file, unless S3 already has the same contents, and return its S3 key."""
@@ -114,25 +168,36 @@ class S3CsvLoader:
             f"({columns}, _SOURCE_FILE varchar, _LOADED_AT timestamp_ltz)"
         )
 
-    def load(self) -> int:
-        """Copy files that are not loaded yet, and return the number of rows added.
+    def load(self, key: str, expected: int) -> int:
+        """Replace the rows of one S3 file, all or nothing, and return how many there are.
 
-        If any row is invalid, nothing is loaded.
+        If a row is invalid or the number of rows is wrong, the table stays as it was: closing the
+        connection undoes the unfinished transaction.
         """
         names = ", ".join(column.name for column in self._table.columns)
         # Snowflake calls the columns of a file $1, $2, and so on
         fields = ", ".join(f"${i}" for i in range(1, len(self._table.columns) + 1))
-        # metadata$... records which file each row came from, and when it was loaded
+        # A transaction: other connections see the delete and the new rows at once, or neither
+        self._connection.query("begin")
+        self._connection.query(f"delete from {self._table.name} where _SOURCE_FILE = %s", [key])
+        # metadata$... records which file each row came from, and when it was loaded.
+        # Snowflake remembers which files it has loaded and skips them. force turns that off,
+        # because the delete above already prevents duplicates.
         results = self._connection.query(
             f"copy into {self._table.name} ({names}, _SOURCE_FILE, _LOADED_AT) "
             f"from (select {fields}, metadata$filename, metadata$start_scan_time "
             f"from @{self._stage}/{self._table.folder}/) "
             "file_format = (type = csv skip_header = 1 field_optionally_enclosed_by = '\"' "
             "escape_unenclosed_field = none empty_field_as_null = true null_if = ()) "
-            "pattern = '.*[.]csv' on_error = abort_statement"
+            "files = (%s) force = true on_error = abort_statement",
+            [key.rpartition("/")[2]],
         )
-        # With nothing new to load, Snowflake returns a single row without this column.
-        return sum(result.get("rows_loaded", 0) for result in results)
+        # Without a matching file, Snowflake returns a single row without this column
+        loaded = sum(result.get("rows_loaded", 0) for result in results)
+        if loaded != expected:
+            raise ValueError(f"{key}: expected to load {expected} rows, but loaded {loaded}")
+        self._connection.query("commit")
+        return loaded
 
     def count_rows(self, key: str) -> int:
         """Return the number of rows in the table that came from one S3 file."""

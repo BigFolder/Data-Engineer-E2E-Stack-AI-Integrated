@@ -7,7 +7,12 @@ from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.pipelines import clothing_reviews
 
 TABLE = CsvTable(
-    "REVIEWS", "reviews", (CsvColumn("", "ID", "number"), CsvColumn("Text", "TEXT", "varchar"))
+    "REVIEWS",
+    "reviews",
+    (
+        CsvColumn("", "ID", "number", unique=True),
+        CsvColumn("Text", "TEXT", "varchar", max_empty=0.5),
+    ),
 )
 STAGE = [
     {
@@ -44,6 +49,37 @@ def test_check_file_rejects_bad_files(tmp_path, text, message):
         make_loader()[0].check_file(write(tmp_path, text))
 
 
+def test_check_file_allows_a_normal_share_of_empty_values(tmp_path):
+    assert make_loader()[0].check_file(write(tmp_path, ",Text\n0,a\n1,\n")) == 2
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (",Text\n0,a\n1,\n2, \n", r"TEXT is empty in 2 of 3 rows \(allowed: 50%\)"),
+        (",Text\n0,a\n,b\n", r"ID is empty in 1 of 2 rows \(allowed: 0%\)"),
+        (",Text\n0,a\n1,b\n0,c\n", "ID repeats an earlier value in 1 rows"),
+        (",Text\n", "no data rows"),
+        # Every problem is listed
+        (",Text\n0,\n0,\n", "ID repeats.*; TEXT is empty"),
+    ],
+)
+def test_check_file_rejects_bad_data(tmp_path, text, message):
+    with pytest.raises(ValueError, match=message):
+        make_loader()[0].check_file(write(tmp_path, text))
+
+
+def test_check_size_rejects_a_file_that_may_be_cut_off():
+    loader = make_loader([{"ROW_COUNT": 100}])[0]
+    loader.check_size(90)
+    with pytest.raises(ValueError, match="89 rows, but the one in use has 100"):
+        loader.check_size(89)
+
+
+def test_check_size_allows_any_first_file():
+    make_loader([{"ROW_COUNT": 0}])[0].check_size(1)
+
+
 def test_upload_sends_new_files_to_the_stage_folder(tmp_path):
     s3 = MagicMock()
     s3.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
@@ -68,15 +104,34 @@ def test_upload_does_not_hide_access_errors(tmp_path):
         make_loader(STAGE, s3)[0].upload(write(tmp_path, ",Text\n0,a\n"))
 
 
-def test_load_adds_up_rows_and_handles_nothing_new():
-    loader, connection = make_loader([{"rows_loaded": 2}, {"rows_loaded": 3}])
-    assert loader.load() == 5
-    sql = connection.query.call_args.args[0]
-    assert "copy into REVIEWS (ID, TEXT, _SOURCE_FILE, _LOADED_AT)" in sql
-    assert "from @S3_RAW/reviews/" in sql
+def statements(connection):
+    return [call.args[0] for call in connection.query.call_args_list]
 
-    nothing_new = [{"status": "Copy executed with 0 files processed."}]
-    assert make_loader(nothing_new)[0].load() == 0
+
+def test_load_replaces_the_rows_of_the_same_file():
+    loader, connection = make_loader([{"rows_loaded": 5}])
+
+    assert loader.load("raw/reviews/x.csv", 5) == 5
+
+    begin, delete, copy, commit = connection.query.call_args_list
+    assert (begin.args[0], commit.args[0]) == ("begin", "commit")
+    assert delete.args == ("delete from REVIEWS where _SOURCE_FILE = %s", ["raw/reviews/x.csv"])
+    assert "copy into REVIEWS (ID, TEXT, _SOURCE_FILE, _LOADED_AT)" in copy.args[0]
+    assert "from @S3_RAW/reviews/" in copy.args[0]
+    # Without force, Snowflake would skip the file after its rows were deleted
+    assert "force = true" in copy.args[0]
+    assert copy.args[1] == ["x.csv"]
+
+
+@pytest.mark.parametrize(
+    "result", [{"rows_loaded": 4}, {"status": "Copy executed with 0 files processed."}]
+)
+def test_load_keeps_the_old_rows_if_the_count_is_wrong(result):
+    loader, connection = make_loader([result])
+    with pytest.raises(ValueError, match="expected to load 5 rows"):
+        loader.load("raw/reviews/x.csv", 5)
+    # Never committed, so Snowflake undoes the delete when the connection closes
+    assert "commit" not in statements(connection)
 
 
 @pytest.mark.parametrize("name", ["REVIEWS; drop table X", "reviews", ""])

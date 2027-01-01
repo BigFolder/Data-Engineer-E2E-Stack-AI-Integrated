@@ -77,7 +77,11 @@ python -m poetry run python -m flows.tools.run_dbt build --select int_cortex_rev
 
 ## Cleaning decisions
 
-- **Reviews loaded more than once:** only the latest load of each `review_id` is kept.
+- **Reviews loaded more than once:** each CSV file holds the whole dataset, so only the file that was loaded
+  last is used. Reviews that it no longer has disappear, and loading an older file again brings its values back.
+- **Repeated IDs:** if that file has the same `review_id` twice, neither row is dropped. The `unique` test on
+  `stg_clothing_reviews` fails, and the tables are not built, so they keep their earlier contents. A broken file
+  no longer matters once a good one has been loaded after it.
 - **Misspelled division:** "Initmates" becomes "Intimates" (1,502 reviews).
 - **Missing categories:** "Unknown" replaces the missing division, department and class of 14 reviews.
 - **HTML codes in text:** codes such as `&amp;#39;` become the character they stand for (60 reviews).
