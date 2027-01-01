@@ -12,11 +12,17 @@ only has a dev environment.
 3. **Review it.** Read the whole diff, including what an agent wrote, and run the checks below.
 4. **Commit and push the branch.** Stage files by name, and look at what is staged: nothing private may be in
    it, and screenshots count too.
-5. **Hand over.** Give the user the link to open the pull request:
-   `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>`. Add a title and a description in blocks they can
-   copy, with the proof described below. They review and merge it.
+5. **Open the pull request** with `create_pull_request` from the `github` MCP server: owner `BigFolder`, repo
+   `ai-data-stack`, base `main`. Write the title and the description, with the proof described below, and give the
+   user the link. If you push more commits later, update the description too. If the server is not connected, give
+   them `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>` with the title and description to copy.
+6. **Stop there.** Only the user merges.
 
-Never commit to `main`, push to it, merge a pull request or force-push. Before adding to a branch, run
+Never merge a pull request in any way, or turn on auto-merge, even if you are asked to: the user does it on GitHub.
+The token for the MCP server cannot merge. Never use the login that git pushes with for anything but git, and never
+work around a blocked command.
+
+Never commit to `main`, push to it or force-push. Before adding to a branch, run
 `git fetch` and check that it is not merged yet. If it is, start a new one.
 
 ## Agents
@@ -61,7 +67,8 @@ Show in the pull request description that the change works, with what really hap
   opens on a click: `<details><summary>dbt build in dev: 10 of 10 passed</summary>`, a blank line, a code block,
   and `</details>`.
 - **Something visible,** such as the chatbot page or the Prefect UI: a real screenshot, if you have a browser
-  tool. Save it outside the repo and give the user its full path, so they can drag it into the pull request.
+  tool. Save it outside the repo and give the user its full path, so they can drag it into the pull request,
+  because the MCP server cannot upload images.
   Ask them for screenshots of Snowflake and AWS, which need their login.
 - **Warnings:** include the line of each one, and say what causes it, whether this change did, and whether
   anything needs fixing. Check that in the data instead of guessing.
