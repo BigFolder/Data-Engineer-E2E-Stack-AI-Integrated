@@ -1,0 +1,57 @@
+# Runs on every pull request. Uses fake cloud responses, so it needs no secrets and deploys nothing.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    name: Terraform (${{ matrix.folder }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [Snowflake, AWS]
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test
+
+  flows:
+    name: Flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Flows
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry==2.5.4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: poetry
+          cache-dependency-path: Flows/poetry.lock
+      - run: poetry check --lock
+      - run: poetry install --no-interaction
+      - run: poetry run ruff check .
+      - run: poetry run ruff format --check .
+      - run: poetry run pytest

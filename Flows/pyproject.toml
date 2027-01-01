@@ -1,0 +1,36 @@
+[project]
+name = "flows"
+version = "0.1.0"
+description = "Prefect flows for the end-to-end data stack"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "prefect (>=3.10.0,<4.0.0)",
+    "dbt-core (>=1.12.8,<2.0.0)",
+    "dbt-snowflake (>=1.12.6,<2.0.0)",
+    "prefect-dbt (>=0.8.3,<0.9.0)",
+    "snowflake-connector-python (>=5.4.0,<6.0.0)",
+    "boto3 (>=1.45.11,<2.0.0)",
+    "python-dotenv (>=1.2.5,<2.0.0)",
+]
+
+[tool.poetry]
+packages = [{ include = "flows", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+ruff = "^0.17.8"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

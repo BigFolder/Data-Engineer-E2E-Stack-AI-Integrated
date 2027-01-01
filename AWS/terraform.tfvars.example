@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars, which Git ignores, and replace the <PLACEHOLDERS>.
+# Use the region your Snowflake account is in, for example us-east-1.
+region = "<AWS_REGION>"
+
+# Add after applying Snowflake/, from: terraform output -raw aws_tfvars
+# snowflake_trust = {
+#   iam_user_arn = "<SNOWFLAKE_IAM_USER_ARN>"
+#   external_id  = "<SNOWFLAKE_EXTERNAL_ID>"
+# }

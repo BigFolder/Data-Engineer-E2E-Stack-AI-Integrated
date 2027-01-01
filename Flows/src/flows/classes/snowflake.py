@@ -1,0 +1,120 @@
+"""Snowflake connection using key-pair authentication."""
+
+import os
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Self
+
+import boto3
+import snowflake.connector
+from dotenv import load_dotenv
+
+PARAMETER_PATH_VARIABLE = "SNOWFLAKE_PARAMETER_PATH"
+
+
+@dataclass(frozen=True)
+class SnowflakeSettings:
+    """Connection settings. The key and passphrase are left out of repr so they stay out of logs."""
+
+    account: str
+    user: str
+    private_key: str = field(repr=False)
+    private_key_passphrase: str | None = field(default=None, repr=False)
+    role: str | None = None
+    warehouse: str | None = None
+    database: str | None = None
+    schema: str | None = None
+
+    @classmethod
+    def load(cls) -> Self:
+        """Use Parameter Store if SNOWFLAKE_PARAMETER_PATH is set, otherwise use .env."""
+        load_dotenv()
+        path = os.getenv(PARAMETER_PATH_VARIABLE)
+        return cls.from_parameter_store(path) if path else cls.from_env()
+
+    @classmethod
+    def from_env(cls) -> Self:
+        """Read SNOWFLAKE_* variables. The private key is read from SNOWFLAKE_PRIVATE_KEY_PATH."""
+        names = (
+            "account",
+            "user",
+            "private_key_passphrase",
+            "role",
+            "warehouse",
+            "database",
+            "schema",
+        )
+        values = {name: os.getenv(f"SNOWFLAKE_{name.upper()}") for name in names}
+        key_path = os.getenv("SNOWFLAKE_PRIVATE_KEY_PATH")
+        if key_path:
+            values["private_key"] = Path(key_path).expanduser().read_text(encoding="utf-8")
+        return cls._from_values(values, source="environment (SNOWFLAKE_* variables)")
+
+    @classmethod
+    def from_parameter_store(cls, path: str, client: Any = None) -> Self:
+        """Read parameters stored under a path, such as /data-stack/dev/snowflake/account."""
+        client = client or boto3.client("ssm")
+        prefix = path.rstrip("/") + "/"
+        pages = client.get_paginator("get_parameters_by_path").paginate(
+            Path=prefix, WithDecryption=True
+        )
+        values = {
+            parameter["Name"].removeprefix(prefix): parameter["Value"]
+            for page in pages
+            for parameter in page["Parameters"]
+        }
+        return cls._from_values(values, source=f"Parameter Store path {prefix}")
+
+    @classmethod
+    def _from_values(cls, values: Mapping[str, str | None], source: str) -> Self:
+        known = {name: values.get(name) or None for name in cls.__dataclass_fields__}
+        missing = [name for name in ("account", "user", "private_key") if not known[name]]
+        if missing:
+            raise ValueError(f"Missing Snowflake settings in {source}: {', '.join(missing)}")
+        return cls(**known)
+
+
+class SnowflakeConnection:
+    """Opens a connection on entry and always closes it on exit.
+
+    with SnowflakeConnection() as snowflake:
+        rows = snowflake.query("select * from orders where id = %s", [1])
+    """
+
+    def __init__(self, settings: SnowflakeSettings | None = None) -> None:
+        self._settings = settings or SnowflakeSettings.load()
+        self._connection: Any = None
+
+    def __enter__(self) -> Self:
+        settings = self._settings
+        self._connection = snowflake.connector.connect(
+            authenticator="SNOWFLAKE_JWT",
+            account=settings.account,
+            user=settings.user,
+            private_key=settings.private_key,
+            private_key_password=settings.private_key_passphrase,
+            role=settings.role,
+            warehouse=settings.warehouse,
+            database=settings.database,
+            schema=settings.schema,
+        )
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
+
+    def query(
+        self, sql: str, params: Sequence[Any] | Mapping[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        """Run one statement and return its rows as dictionaries.
+
+        Pass values through params, never by formatting them into the SQL.
+        """
+        if self._connection is None:
+            raise RuntimeError("Use SnowflakeConnection in a 'with' block")
+        with self._connection.cursor(snowflake.connector.DictCursor) as cursor:
+            cursor.execute(sql, params)
+            return cursor.fetchall()

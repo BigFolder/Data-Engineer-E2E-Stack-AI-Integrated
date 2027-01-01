@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars, which Git ignores, and replace the <PLACEHOLDERS>.
+# bootstrap.sql prints both values.
+organization_name = "<SNOWFLAKE_ORGANIZATION_NAME>"
+account_name      = "<SNOWFLAKE_ACCOUNT_NAME>"
+
+# Optional: add after applying AWS/, from: terraform output -raw snowflake_tfvars
+# s3_source = {
+#   url      = "<S3_URL>"
+#   role_arn = "<AWS_ROLE_ARN>"
+# }
