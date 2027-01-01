@@ -38,12 +38,12 @@ select
     summarized.mixed_count,
     summarized.negative_count,
     summarized.runs_small_count,
+    summarized.runs_large_count,
+    summarized.quality_complaint_count,
     round(100 * summarized.runs_small_count / summarized.labeled_review_count, 1)
         as runs_small_percentage,
-    summarized.runs_large_count,
     round(100 * summarized.runs_large_count / summarized.labeled_review_count, 1)
         as runs_large_percentage,
-    summarized.quality_complaint_count,
 from summarized
 inner join products
     on summarized.clothing_id = products.clothing_id
