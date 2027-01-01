@@ -60,6 +60,8 @@ Show in the pull request description that the change works, with what really hap
 - **Something visible,** such as the chatbot page or the Prefect UI: a real screenshot, if you have a browser
   tool. Save it outside the repo and give the user its full path, so they can drag it into the pull request.
   Ask them for screenshots of Snowflake and AWS, which need their login.
+- **Warnings:** include the line of each one, and say what causes it, whether this change did, and whether
+  anything needs fixing. Check that in the data instead of guessing.
 - **Numbers:** say how they were checked, such as a separate query on the source table.
 - **What was not run:** say so, and why. Never present an older or expected result as a new one.
 

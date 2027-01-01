@@ -12,6 +12,16 @@ deployments:
     work_pool:
       name: local
 
+  # The dbt refresh
+  - name: dev
+    entrypoint: flows.pipelines.dbt_build.dbt_build_flow
+    description: >-
+      Rebuilds and tests the dbt models, without loading new data. Leave "select" empty for the whole project,
+      or name a model. Needs the dbt login in .env, and the tables of the other flows in RAW.
+    concurrency_limit: 1 # Two runs at once would replace the same tables
+    work_pool:
+      name: local
+
   # No schedule, because every run needs the path of a CSV file on this computer
   - name: dev
     entrypoint: flows.pipelines.clothing_reviews.clothing_reviews_flow

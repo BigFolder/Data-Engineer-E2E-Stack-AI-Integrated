@@ -22,6 +22,19 @@ python -m poetry run ruff check .
 
 Add a dependency with `python -m poetry add <package>`, and commit `poetry.lock` with it.
 
+## Which flow does what
+
+| Flow in Prefect | File in `pipelines/` | What it does | Runs dbt |
+|---|---|---|---|
+| `clothing-reviews` | `clothing_reviews.py` | Loads the CSV into `RAW` through S3 | Yes, the models of the reviews |
+| `dbt-build` | `dbt_build.py` | **Only runs dbt**, for example after changing a model | Yes, all models or the ones you choose |
+| `label-reviews` | `label_reviews.py` | Has Claude label the reviews. Costs money | Yes, the models of the labels |
+| `embed-reviews` | `embed_reviews.py` | Makes the reviews searchable by meaning | Yes, the models of the embeddings |
+| `example` | `example.py` | Checks that Prefect works. Needs no accounts | No |
+
+To set up everything from nothing, run `clothing-reviews`, then `label-reviews` and `embed-reviews`. After that,
+`dbt-build` is enough when only a model changed.
+
 ## Load the clothing reviews
 
 Needs the deployed infrastructure, the Snowflake credentials below, and an AWS login (`aws login`).
@@ -42,6 +55,19 @@ or rejected SQL, fail straight away.
 To load another CSV, define a `CsvTable` as in `pipelines/clothing_reviews.py`.
 
 You may see warnings about `credentials-login` from `snowflake.connector`. They are harmless.
+
+## Rebuild the dbt models
+
+Builds the models in `DBT/` and runs their tests, without loading data. In the Prefect UI, every model and test
+is a task of its own:
+
+```
+python -m poetry run python -m flows.pipelines.dbt_build
+python -m poetry run python -m flows.pipelines.dbt_build --select agg_clothing_reviews_by_age_group+
+```
+
+The first builds the whole project, which needs the tables of `label-reviews` and `embed-reviews` as well. The
+second builds one model and everything that uses it. `flows.tools.run_dbt` runs any dbt command without Prefect.
 
 ## Label the reviews with Claude
 
@@ -87,27 +113,41 @@ python -m poetry run python -m flows.pipelines.embed_reviews
 
 ## Run the flows from the Prefect UI
 
-`prefect.yaml` deploys the four flows to a Prefect server on your own computer, which is free. Run each
-numbered step from `Flows/`. The server and the worker keep running, so give each its own terminal. In every
-terminal, first set the address (PowerShell):
+One command, from `Flows/`, starts a free Prefect server on your own computer and opens its UI:
+
+```
+python -m poetry run python -m flows.tools.prefect_ui
+```
+
+It starts the server, which remembers all runs, deploys the five flows in `prefect.yaml`, and starts a worker to
+run them. When the page opens, pick a flow and choose **Run**. Keep the terminal open, and press Ctrl+C there to
+stop everything.
+
+- **Run it again after changing `prefect.yaml`,** so that the UI gets the changes.
+- **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
+  this folder.
+- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
+- **Runs start only while it is running.** Past runs are still there the next time.
+
+<details>
+<summary>The same steps by hand</summary>
+
+The server and the worker keep running, so give each its own terminal. In every terminal, first set the address
+(PowerShell):
 
 ```
 $env:PREFECT_API_URL = "http://127.0.0.1:4200/api"
 ```
 
-1. Start the server, which has the UI and remembers all runs: `python -m poetry run prefect server start`
+1. Start the server: `python -m poetry run prefect server start`
 2. The first time only, create the work pool:
    `python -m poetry run prefect work-pool create local --type process`
-3. Deploy, now and whenever `prefect.yaml` changes: `python -m poetry run prefect --no-prompt deploy --all`
-4. Start the worker, which runs the flows: `python -m poetry run prefect worker start --pool local`
+3. Deploy: `python -m poetry run prefect --no-prompt deploy --all`
+4. Start the worker: `python -m poetry run prefect worker start --pool local`
 
-Then open http://127.0.0.1:4200/deployments and choose **Run**, or use
-`python -m poetry run prefect deployment run example/dev --watch`.
+To start a run from the terminal: `python -m poetry run prefect deployment run example/dev --watch`.
 
-- **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
-  this folder.
-- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
-- **Runs start only while the server and worker are running.** Stop either with Ctrl+C.
+</details>
 
 On AWS the same flows could run as ECS tasks. This is not built here. The differences:
 

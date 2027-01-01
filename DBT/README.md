@@ -15,7 +15,8 @@ python -m poetry run python -m flows.tools.run_dbt build
 `build` creates the models and runs their tests. To build one model and everything that depends on it, add
 `--select stg_clothing_reviews+`.
 
-The `clothing-reviews` flow in `Flows/` also builds these models after loading new data.
+The `dbt-build` flow in `Flows/` does the same through Prefect. The flows that load or create data also build the
+models that use it. See [Which flow does what](../Flows/README.md#which-flow-does-what).
 
 The models of Claude's labels need the tables that the `label-reviews` flow creates. Run that flow once first,
 without `--submit` if you only want the tables, or add `--exclude source:raw.claude_review_labels+`.
