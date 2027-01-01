@@ -1,2 +1,6 @@
 # Shell scripts need LF line endings, even on Windows
 *.sh text eol=lf
+
+# Windows line endings would end up inside the multi-line texts in Terraform, and change their value
+*.tf text eol=lf
+*.hcl text eol=lf
