@@ -119,6 +119,8 @@ No column says what customers think of zippers or itchy wool, so for such questi
 2. Snowflake stores the numbers in its `VECTOR` type, and compares them with those of the question.
 3. Claude reads the closest reviews, and quotes the ones it uses with their numbers, so you can check them.
 
+<img src="docs/images/review-search.png" width="480" alt="The chatbot answers what customers say about itchy sweaters with quotes and review numbers, and shows the search and the reviews it found">
+
 To see whether this beats a keyword search, both ran the same eight searches, worded differently from how
 customers say it. These are the results on the subject, out of 10 each:
 
