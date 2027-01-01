@@ -1,4 +1,4 @@
-# Data-Engineer-Stack-AI-Integration
+# End-to-End Data Stack with an AI Chatbot
 
 Demo repo of an end-to-end data stack with AI integration: AWS, Snowflake, Prefect, dbt, and AI (LLM
 enrichment, RAG and a text-to-SQL chatbot).
