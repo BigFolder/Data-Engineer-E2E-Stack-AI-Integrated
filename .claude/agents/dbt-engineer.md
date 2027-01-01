@@ -132,4 +132,5 @@ After three failed attempts at the same problem, stop and report what you tried.
 - What you found when profiling, and how you handled each problem
 - Design choices a reviewer might question
 - Test results, including warnings, and the reconciliation numbers
+- The end of the final build output, unedited, from the first model or test to the `Done.` line
 - Anything you did not check, and questions for the user
