@@ -303,3 +303,9 @@ did not upload it again, and the time is still that of the first upload.
 what each table is for.
 
 ![The RAW and ANALYTICS tables in Snowflake, with the columns of the review labels table](docs/images/snowflake-tables.png)
+
+## License
+
+[MIT](LICENSE): you can use, change and share the code if you keep the copyright notice. The logos in
+`docs/icons/` belong to their owners and are not covered. The review data has its own license, described under
+[Data](#data).
