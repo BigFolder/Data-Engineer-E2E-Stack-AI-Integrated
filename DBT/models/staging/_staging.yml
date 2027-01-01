@@ -46,7 +46,9 @@ models:
               arguments:
                 values: [ok]
               config:
-                severity: warn  # A few unusable answers are expected in a large run
+                # A few unusable answers are expected in a large run.
+                # tests/assert_few_unusable_labels.sql fails if there are too many
+                severity: warn
       - name: sentiment
         description: Overall opinion of the product, either positive, mixed or negative.
       - name: main_topic
