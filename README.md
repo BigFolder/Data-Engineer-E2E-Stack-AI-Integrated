@@ -155,16 +155,21 @@ usually says it, but in testing it once still called something "the most common 
 Every change Claude Code makes here takes the same path, set out in [CLAUDE.md](CLAUDE.md):
 
 ```mermaid
-%%{init: {"flowchart": {"diagramPadding": 70}}}%%
-flowchart LR
-    ask[Person asks] --> branch[Claude creates a branch]
-    branch -->|an agent fits| agent[Agent does the work]
-    branch -->|none fits| self[Claude does the work]
-    agent --> review[Claude reviews and runs checks]
-    self --> review
-    review --> pr[Claude opens pull request with proof]
-    pr --> ci[GitHub runs checks]
-    ci --> merge[Person reviews and merges]
+flowchart TD
+    subgraph work [1. Make the change]
+        direction LR
+        ask[Person asks] --> branch[Claude creates a branch]
+        branch -->|an agent fits| agent[Agent does the work]
+        branch -->|none fits| self[Claude does the work]
+        agent --> review[Claude reviews and runs checks]
+        self --> review
+    end
+    subgraph merge [2. Check and merge]
+        direction LR
+        pr[Claude opens pull request with proof] --> ci[GitHub runs checks]
+        ci --> person[Person reviews and merges]
+    end
+    work --> merge
 ```
 
 - **The person** asks for the change, decides on anything that costs money or deletes data, applies Terraform
