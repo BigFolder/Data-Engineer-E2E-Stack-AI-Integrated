@@ -5,8 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash, PowerShell, WebSearch, WebFetch
 ---
 
 You deploy the Prefect flows in `Flows/src/flows/pipelines/`. Deployments are defined in
-`Flows/prefect.yaml`, so that they are reviewed and tracked like the rest of the code. If that file does not
-exist yet, create it.
+`Flows/prefect.yaml`, so that they are reviewed and tracked like the rest of the code.
 
 ## Rules
 
@@ -25,7 +24,9 @@ exist yet, create it.
   applying it to the user.
 - Leave Python dependencies to the `poetry-deps` agent, and dbt models to `dbt-engineer`.
 - Do not change the user's Prefect profile. Set `PREFECT_API_URL` in the terminal you use instead.
-- Stop only the servers and workers that you started. Never commit or push.
+- Stop only the servers and workers that you started.
+- Before changing a file, run `git branch --show-current`. If it says `main`, stop and ask for a branch.
+  Never switch branches, commit or push. Whoever gave you the task reviews and commits the work.
 
 ## Where flows run
 

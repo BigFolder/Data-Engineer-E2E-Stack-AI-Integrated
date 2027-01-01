@@ -144,7 +144,8 @@ usually says it, but in testing it once still called something "the most common 
 
 ## Claude Code agents
 
-Three agents in `.claude/agents/` help with the work in this repo:
+[CLAUDE.md](CLAUDE.md) tells Claude Code how to work in this repo: every change gets a branch, checks and a pull
+request that a person merges. It also says when to use these three agents from `.claude/agents/`:
 
 - **dbt-engineer** designs, writes, tests and validates dbt models. Its Snowflake login can read `RAW` and
   build in the dev `ANALYTICS` schema, and nothing else. The `choose-materialization` skill guides it in
@@ -152,6 +153,9 @@ Three agents in `.claude/agents/` help with the work in this repo:
 - **prefect-deploy** deploys the flows, on a free local Prefect server by default. It asks before it uses
   anything that costs money or turns on a schedule.
 - **poetry-deps** upgrades Python libraries, and checks our code for breaking changes first.
+
+The agents never commit. They stop if `main` is open, and their work is reviewed before it goes into a pull
+request.
 
 ## Data
 
