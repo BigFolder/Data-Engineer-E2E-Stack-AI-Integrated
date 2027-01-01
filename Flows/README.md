@@ -67,6 +67,46 @@ python -m poetry run python -m flows.pipelines.label_reviews --limit 50 --submit
 
 The labels are saved in `RAW.CLAUDE_REVIEW_LABELS`, and the flow then builds the dbt models that use them.
 
+## Run the flows from the Prefect UI
+
+`prefect.yaml` deploys the three flows to a Prefect server on your own computer, which is free. Run each
+numbered step from `Flows/`. The server and the worker keep running, so give each its own terminal. In every
+terminal, first set the address (PowerShell):
+
+```
+$env:PREFECT_API_URL = "http://127.0.0.1:4200/api"
+```
+
+1. Start the server, which has the UI and remembers all runs: `python -m poetry run prefect server start`
+2. The first time only, create the work pool:
+   `python -m poetry run prefect work-pool create local --type process`
+3. Deploy, now and whenever `prefect.yaml` changes: `python -m poetry run prefect --no-prompt deploy --all`
+4. Start the worker, which runs the flows: `python -m poetry run prefect worker start --pool local`
+
+Then open http://127.0.0.1:4200/deployments and choose **Run**, or use
+`python -m poetry run prefect deployment run example/dev --watch`.
+
+- **Changing flow code needs no new deployment.** Each run starts a new Python process that reads the code in
+  this folder.
+- **Nothing is scheduled,** and `label-reviews` only estimates its cost unless `submit` is turned on for a run.
+- **Runs start only while the server and worker are running.** Stop either with Ctrl+C.
+
+On AWS the same flows could run as ECS tasks. This is not built here. The differences:
+
+| | Locally | On ECS |
+|---|---|---|
+| Work pool type | `process` | `ecs` |
+| A run is | A Python process started by the worker | A Fargate task started by the worker |
+| Code comes from | This folder | A Docker image |
+| CPU and memory | Shared with everything on this computer | Set for each task |
+| Settings come from | `.env` | Parameter Store and an IAM role |
+
+**Why not Terraform?** Prefect has an [official Terraform provider](https://github.com/PrefectHQ/terraform-provider-prefect)
+for Prefect 3, which can manage deployments and schedules too. This repo uses `prefect.yaml` because
+`prefect deploy` reads each flow's parameters from its code, while in Terraform that schema is written by hand.
+Terraform would be a good fit for the infrastructure of an ECS setup, such as the cluster, IAM roles and worker,
+with the deployments staying in `prefect.yaml`.
+
 ## Ask questions in plain English
 
 A text-to-SQL chatbot: you type a question, Claude writes the SQL, Snowflake runs it, and you get the answer

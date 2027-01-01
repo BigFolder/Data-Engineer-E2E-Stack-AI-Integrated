@@ -1,0 +1,38 @@
+# The flows that Prefect can run from its UI or on a schedule. How to use this file: see "Run the flows
+# from the Prefect UI" in README.md.
+#
+# A deployment tells Prefect which function to run (entrypoint), with which settings, and where (work pool).
+# There is no "pull" section, so a run uses the code in this folder instead of downloading it first.
+
+deployments:
+  - name: dev
+    entrypoint: flows.pipelines.example.example_flow
+    description: Checks that the server and worker run flows. Needs no accounts and costs nothing.
+    concurrency_limit: 1
+    work_pool:
+      name: local
+
+  # No schedule, because every run needs the path of a CSV file on this computer
+  - name: dev
+    entrypoint: flows.pipelines.clothing_reviews.clothing_reviews_flow
+    description: >-
+      Loads the clothing reviews CSV into Snowflake through S3, then builds and tests the dbt models. Needs
+      the path to the CSV, an AWS login and the Snowflake settings in .env. Loading the same file again adds
+      nothing.
+    concurrency_limit: 1 # Two runs at once could load the same file twice
+    work_pool:
+      name: local
+
+  # No schedule, and "submit" stays off, because labeling reviews costs money
+  - name: dev
+    entrypoint: flows.pipelines.label_reviews.label_reviews_flow
+    description: >-
+      Labels reviews with Claude. As deployed, it only estimates the cost. Turning on "submit" for a run
+      spends real money, up to about max_cost in US dollars.
+    concurrency_limit: 1 # Two runs at once could pay for the same reviews
+    parameters:
+      limit: 50
+      max_cost: 0.10
+      submit: false
+    work_pool:
+      name: local
