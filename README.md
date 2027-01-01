@@ -5,7 +5,7 @@
 Demo repo of an end-to-end data stack with AI integration: AWS, Snowflake, Prefect, dbt, and AI (LLM
 enrichment, RAG and a text-to-SQL chatbot).
 
-This is a demo and has never run in production. [What production would need](#what-production-would-need) lists
+This is a demo all sat in one repo. [What production might look like](#what-production-might-look-like) lists
 what is missing. Everything under "Try it" runs without an AWS or Snowflake account.
 
 ## How it fits together
