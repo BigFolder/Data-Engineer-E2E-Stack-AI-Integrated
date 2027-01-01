@@ -12,8 +12,9 @@ only has a dev environment.
 3. **Review it.** Read the whole diff, including what an agent wrote, and run the checks below.
 4. **Commit and push the branch.** Stage files by name, and look at what is staged: nothing private may be in
    it, and screenshots count too.
-5. **Hand over.** Give the user the link to open the pull request, with a title and a description in blocks they
-   can copy, and include the proof described below: `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>`. They review and merge it.
+5. **Hand over.** Give the user the link to open the pull request:
+   `https://github.com/BigFolder/ai-data-stack/pull/new/<branch>`. Add a title and a description in blocks they can
+   copy, with the proof described below. They review and merge it.
 
 Never commit to `main`, push to it, merge a pull request or force-push. Before adding to a branch, run
 `git fetch` and check that it is not merged yet. If it is, start a new one.
