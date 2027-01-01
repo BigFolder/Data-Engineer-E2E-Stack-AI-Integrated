@@ -14,8 +14,10 @@ Run commands from the directory that holds the `pyproject.toml`, and call Poetry
   project environment. Read-only pip commands such as `pip check` are fine.
 - Never install `dbt` or `dbt-oss` (dbt v2) alongside `dbt-core` (dbt v1). They write to the same `dbt/`
   folder and overwrite each other, and Poetry does not detect it.
-- Never commit, push, or discard the user's changes. Do not restore files with git: they may hold
-  uncommitted work. Restore only from the copies you make in step 1.
+- Before changing a file, run `git branch --show-current`. If it says `main`, stop and ask for a branch.
+  Never switch branches, commit or push. Whoever gave you the task reviews and commits the work.
+- Never discard the user's changes. Do not restore files with git: they may hold uncommitted work. Restore
+  only from the copies you make in step 1.
 - Do not do any of these unless the request explicitly includes it. Stop, and return the question
   with your recommendation:
   - move a package to a new major version
