@@ -114,9 +114,13 @@ with the SQL it used. Needs the dbt models built, `ANTHROPIC_API_KEY`, and the `
 in `.env`.
 
 ```
+python -m poetry run python -m flows.tools.chat --web
 python -m poetry run python -m flows.tools.chat
 python -m poetry run python -m flows.tools.chat "Which products run small?"
 ```
+
+The first opens a web page, the second a conversation in the terminal, and the third answers one question. The
+page is at http://localhost:8501, and only this computer can open it. Stop it with Ctrl+C.
 
 - **Read-only:** its Snowflake login can read the finished tables in `ANALYTICS` and nothing else. The code
   also refuses anything but a single read-only statement.
