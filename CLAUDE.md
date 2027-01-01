@@ -21,14 +21,17 @@ Never commit to `main`, push to it, merge a pull request or force-push. Before a
 
 ## Agents
 
-Give these jobs to the agent for it. Do small edits and questions yourself.
+Always give these jobs to the agent for it, however small they look. Adding one dbt test counts.
 
 | Job | Agent |
 |---|---|
-| Add, change, test or debug dbt models | `dbt-engineer` |
+| Add, change or debug a dbt model or dbt test | `dbt-engineer` |
 | Add or change a Prefect deployment or schedule, or debug a deployed run | `prefect-deploy` |
 | Add, upgrade or remove a Python library | `poetry-deps` |
 
+- **Do these yourself:** questions, documentation, spelling, and finishing touches on an agent's work, such as a
+  line that is too long. Anything that is not in the table is also yours.
+- **Say which agent you used.** If you did a job from the table without one, say so and why.
 - **Create the branch first.** Agents work in the open branch, and never switch, commit or push.
 - **Tell the agent everything it needs.** It cannot see the conversation. Include the goal, decisions already
   made, and what it must not do.
