@@ -1,5 +1,5 @@
+from flows.classes.dbt import PROJECT_DIR, dbt_environment
 from flows.classes.snowflake import SnowflakeSettings
-from flows.tools.run_dbt import PROJECT_DIR, dbt_environment
 
 
 def test_secrets_use_names_that_dbt_hides():

@@ -20,6 +20,7 @@ packages = [{ include = "flows", from = "src" }]
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.2.0"
 ruff = "^0.17.8"
+sqlfluff = "^4.6.1"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

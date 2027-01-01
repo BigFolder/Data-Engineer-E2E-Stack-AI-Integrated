@@ -14,7 +14,7 @@ flowchart LR
     raw -->|dbt models| analytics[(Snowflake ANALYTICS)]
     analytics -.-> ai[AI: enrichment, RAG, text-to-SQL]
     prefect[Prefect flows] -->|COPY INTO| raw
-    prefect -.->|runs dbt| analytics
+    prefect -->|runs dbt| analytics
 ```
 
 Dotted lines are planned.
@@ -23,7 +23,7 @@ Dotted lines are planned.
 |---|---|---|
 | [AWS/](AWS/) | Terraform for the S3 bucket and the role Snowflake reads it with | Deployed |
 | [Snowflake/](Snowflake/) | Terraform for the warehouse, database, role, key-pair user and S3 stage | Deployed |
-| [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3 | Working against the deployed infrastructure |
+| [Flows/](Flows/) | Prefect flow that loads a CSV into Snowflake through S3, then builds and tests the dbt models | Working against the deployed infrastructure |
 | [DBT/](DBT/) | dbt models that clean the reviews and summarise them by department and product | Built and tested in dev |
 | AI features | | Planned |
 
@@ -64,7 +64,8 @@ python -m poetry run pytest
 python -m poetry run python -m flows.pipelines.example
 ```
 
-GitHub Actions runs these Terraform and Python tests on every pull request, without any secrets.
+GitHub Actions runs these tests on every pull request, and checks the style and validity of the dbt project.
+It needs no secrets. The dbt data tests need Snowflake, so they run with the flow instead.
 
 ## Deployment
 

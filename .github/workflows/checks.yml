@@ -35,8 +35,8 @@ jobs:
       - run: terraform validate
       - run: terraform test
 
-  flows:
-    name: Flows
+  python-and-dbt:
+    name: Flows and dbt
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -55,3 +55,19 @@ jobs:
       - run: poetry run ruff check .
       - run: poetry run ruff format --check .
       - run: poetry run pytest
+      - name: Check SQL style
+        working-directory: DBT
+        run: poetry -P ../Flows run sqlfluff lint models tests
+      - name: Check that the dbt project is valid
+        working-directory: DBT
+        run: poetry -P ../Flows run dbt --warn-error parse
+        env:
+          # Placeholders. Parsing never connects to Snowflake.
+          DBT_SNOWFLAKE_ACCOUNT: ci
+          DBT_SNOWFLAKE_USER: ci
+          DBT_SNOWFLAKE_ROLE: ci
+          DBT_SNOWFLAKE_WAREHOUSE: ci
+          DBT_SNOWFLAKE_DATABASE: ci
+          DBT_SNOWFLAKE_SCHEMA: ci
+          DBT_ENV_SECRET_PRIVATE_KEY: ci
+          DBT_ENV_SECRET_PRIVATE_KEY_PASSPHRASE: ci

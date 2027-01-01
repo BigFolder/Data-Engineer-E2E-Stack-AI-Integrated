@@ -42,6 +42,12 @@ Run any dbt command on `DBT/`:
 python -m poetry run python -m flows.tools.run_dbt build --select stg_clothing_reviews
 ```
 
+Check the SQL style, from `DBT/`. GitHub runs the same check. `fix` instead of `lint` corrects most problems:
+
+```
+python -m poetry -P ../Flows run sqlfluff lint models tests
+```
+
 Prefer `--select` to building everything. Aggregate in SQL instead of pulling many rows.
 
 ## Workflow
@@ -103,7 +109,8 @@ is wrong, and report it.
 2. Row counts reconcile with the source. Explain any difference exactly.
 3. Spot-check totals: a few aggregates computed from `RAW` must equal the same ones from the model.
 4. Look at a sample of the output, including the rows you cleaned.
-5. Build twice if the model is incremental. The second run must not add or change rows.
+5. The SQL style check passes. Do not turn off a rule without asking.
+6. Build twice if the model is incremental. The second run must not add or change rows.
 
 After three failed attempts at the same problem, stop and report what you tried.
 

@@ -13,3 +13,4 @@ data_stack:
       private_key: "{{ env_var('DBT_ENV_SECRET_PRIVATE_KEY') }}"
       private_key_passphrase: "{{ env_var('DBT_ENV_SECRET_PRIVATE_KEY_PASSPHRASE') }}"
       threads: 4
+      connect_retries: 3

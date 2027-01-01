@@ -1,0 +1,2 @@
+# SQLFluff cannot read the test blocks that generic tests are written in
+tests/generic/
