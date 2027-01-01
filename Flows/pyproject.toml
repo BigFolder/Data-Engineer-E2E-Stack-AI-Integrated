@@ -13,6 +13,7 @@ dependencies = [
     "boto3[crt] (>=1.45.11,<2.0.0)",
     "python-dotenv (>=1.2.5,<2.0.0)",
     "anthropic (>=2.25.0,<3.0.0)",
+    "streamlit (>=1.69.0,<2.0.0)",
 ]
 
 [tool.poetry]

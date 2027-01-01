@@ -95,15 +95,9 @@ in [DBT/seeds/](DBT/seeds/), and `agg_review_label_accuracy` scores every versio
 ## Asking questions in plain English
 
 A chatbot turns a question into SQL, runs it in Snowflake, and shows the answer together with the SQL and the
-cost. A shortened example:
+cost. It runs as a web page on your own computer, or in the terminal.
 
-```
-You: Which jeans should get a note that they run small or large?
-
-Product 1038 (67 labeled reviews): 40.3% say it runs large.
-Product 1030 (69 labeled reviews): 30.4% say it runs small.
-Product 1028 (81 labeled reviews): 21.0% say it runs large.
-```
+<img src="docs/images/chatbot.png" width="600" alt="The chatbot answers what unhappy customers complain about, with a table of topics, and shows the SQL and the rows behind it">
 
 - **It cannot change data.** It has its own Snowflake login that can only read the finished tables. Attempts to
   create a table, delete or update rows, or read `RAW` with that login were all refused by Snowflake itself.
@@ -175,7 +169,7 @@ Details are in
 |---|---|
 | Snowflake cloud and region | AWS, `ca-central-1` |
 | AWS region | `ca-central-1` |
-| Snowflake edition | `<TODO>` |
+| Snowflake edition | Enterprise (trial) |
 | Snowflake first deployed | 2026-12-31 |
 | AWS first deployed | 2026-12-31 |
 
@@ -184,8 +178,17 @@ Keep account names, account IDs, role ARNs, keys and passphrases out of this fil
 
 ### Screenshots
 
-`<TODO: Snowflake database and schemas in Snowsight>`
+**The flow in Prefect.** It loads the reviews through S3, checks the row count, and then runs every dbt model
+and test as its own task.
 
-`<TODO: files in the S3 bucket, and the same files listed from the S3_RAW stage>`
+![A completed run of the clothing-reviews flow in Prefect](docs/images/prefect-run.png)
 
-`<TODO: a completed Prefect flow run>`
+**The source file in S3.** Its name is a fingerprint of its contents. The run above used the same file, so it
+did not upload it again, and the time is still that of the first upload.
+
+![The CSV file in the S3 bucket](docs/images/s3-file.png)
+
+**The tables in Snowflake.** The descriptions come from the dbt project, and the chatbot reads them to learn
+what each table is for.
+
+![The RAW and ANALYTICS tables in Snowflake, with the columns of the review labels table](docs/images/snowflake-tables.png)

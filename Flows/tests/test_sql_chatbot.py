@@ -18,7 +18,7 @@ from flows.classes.sql_chatbot import (
     describe_tables,
     format_rows,
 )
-from flows.tools.chat import format_answer
+from flows.tools.chat import format_answer, web_command
 
 COLUMNS = [
     {
@@ -204,3 +204,7 @@ def test_printed_answer_shows_all_sql():
 
 def test_default_model_has_prices():
     assert DEFAULT_MODEL in module.PRICES
+
+
+def test_web_page_is_only_open_to_this_computer():
+    assert "--server.address=localhost" in web_command("claude-haiku-5-5", 0.1)
