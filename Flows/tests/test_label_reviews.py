@@ -9,11 +9,11 @@ from flows.classes.claude_reviews import (
     MAX_TOKENS,
     MODEL,
     ClaudeReviewLabeler,
-    Review,
     ReviewLabels,
     ReviewResult,
 )
 from flows.classes.review_label_store import ReviewLabelStore
+from flows.classes.reviews import Review
 from flows.pipelines import label_reviews
 
 LABELS = {"sentiment": "mixed", "main_topic": "fit", "sizing_issue": "none", "summary": "Fine."}

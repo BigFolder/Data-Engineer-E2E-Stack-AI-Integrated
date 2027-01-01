@@ -24,7 +24,7 @@ from flows.classes.sql_chatbot import (
 EXAMPLES = (
     "Which jeans should get a note that they run small or large?",
     "What are unhappy customers mostly complaining about?",
-    "Which department has the lowest average rating?",
+    "What do customers say about itchy sweaters?",
 )
 
 
@@ -63,8 +63,9 @@ def show_answer(answer: Answer) -> None:
     """Show the answer, and the SQL and rows behind it in a section that opens on a click."""
     st.markdown(safe_markdown(answer.text))
     for query in answer.queries:
-        with st.expander("SQL" if query.error is None else "SQL that failed"):
-            st.code(query.sql.strip(), language="sql", wrap_lines=True)
+        with st.expander(safe_markdown(query.title)):
+            if query.sql:
+                st.code(query.sql.strip(), language="sql", wrap_lines=True)
             if query.error:
                 st.error(safe_markdown(query.error))
             elif query.rows:
@@ -79,7 +80,7 @@ def main() -> None:
 
     st.set_page_config(page_title="Ask the reviews", page_icon=":material/forum:")
     st.title("Ask the clothing reviews")
-    st.caption("Claude writes the SQL, Snowflake runs it, and you see both.")
+    st.caption("Claude writes SQL or searches the reviews by meaning, and you see what it ran.")
     history = st.session_state.setdefault("history", [])
 
     with st.sidebar:

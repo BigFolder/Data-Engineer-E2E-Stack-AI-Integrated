@@ -14,6 +14,10 @@ sources:
             description: Row number in the CSV file, starting at 0.
             data_tests:
               - not_null
+      - name: review_embeddings
+        description: >
+          The meaning of each review as a list of 384 numbers, saved by the embed-reviews flow. One row per
+          review, version of its text and embedding model. A retry can add a review twice.
       - name: claude_review_labels
         description: >
           Labels that Claude gave the reviews, saved by the label-reviews flow. One row per review that was
@@ -179,6 +183,22 @@ models:
         description: When the review was loaded into Snowflake. This is not the date of the review.
         data_tests:
           - not_null
+
+  - name: stg_review_embeddings
+    description: Every embedding that was made of a review, including those of older texts and models.
+    columns:
+      - name: review_id
+        description: Unique number of the review.
+        data_tests:
+          - not_null
+      - name: input_hash
+        description: Fingerprint of the text that was embedded.
+      - name: model_name
+        description: Model that made the embedding. Only embeddings of the same model can be compared.
+      - name: embedding
+        description: The meaning of the text as 384 numbers.
+      - name: embedded_at
+        description: When the embedding was made.
 
 unit_tests:
   - name: test_stg_clothing_reviews_keeps_latest_load

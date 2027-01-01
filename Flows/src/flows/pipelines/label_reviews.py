@@ -21,10 +21,11 @@ from collections import Counter
 from prefect import flow, task
 from prefect_dbt import PrefectDbtRunner
 
-from flows.classes.claude_reviews import ClaudeReviewLabeler, Review, cost
+from flows.classes.claude_reviews import ClaudeReviewLabeler, cost
 from flows.classes.dbt import DBT_PREFIX, configure_dbt
 from flows.classes.retries import RETRY_DELAYS, is_worth_retrying
 from flows.classes.review_label_store import ReviewLabelStore
+from flows.classes.reviews import Review, load_reviews
 from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings
 
 DEFAULT_LIMIT = 50
@@ -57,12 +58,7 @@ def choose_reviews(limit: int) -> list[Review]:
         done = ReviewLabelStore(connection).labeled()
     # The cleaned reviews are in ANALYTICS, which only the dbt login can read
     with SnowflakeConnection(SnowflakeSettings.load(DBT_PREFIX)) as connection:
-        # Ordering by hash gives a mixed sample that is the same every time
-        rows = connection.query(
-            "select REVIEW_ID, INPUT_HASH, INPUT_TEXT from INT_CLOTHING_REVIEWS_FOR_AI "
-            "order by INPUT_HASH, REVIEW_ID"
-        )
-    reviews = [Review(row["REVIEW_ID"], row["INPUT_HASH"], row["INPUT_TEXT"]) for row in rows]
+        reviews = load_reviews(connection)
     return [review for review in reviews if (review.review_id, review.input_hash) not in done][
         :limit
     ]

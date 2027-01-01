@@ -1,4 +1,4 @@
-"""Chat with the data. Claude writes the SQL, and you see it with every answer.
+"""Chat with the data. Claude writes SQL or searches the reviews, and you see what it ran.
 
 python -m flows.tools.chat --web
 python -m flows.tools.chat
@@ -47,8 +47,7 @@ def format_answer(answer: Answer) -> str:
     # Claude sometimes uses bold although it is told not to, and a terminal shows the asterisks
     parts = [answer.text.replace("**", "")]
     for query in answer.queries:
-        title = "SQL" if query.error is None else "SQL that failed, and was corrected or dropped"
-        parts.append(f"--- {title}\n{query.sql.strip()}")
+        parts.append(f"--- {query.title}\n{query.sql.strip() or query.error}")
     parts.append(f"(${answer.cost:.4f})")
     return "\n\n".join(parts)
 

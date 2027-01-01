@@ -36,3 +36,12 @@ deployments:
       submit: false
     work_pool:
       name: local
+
+  - name: dev
+    entrypoint: flows.pipelines.embed_reviews.embed_reviews_flow
+    description: >-
+      Makes reviews searchable by meaning for the chatbot, with a free model on this computer. Only does
+      reviews that are new or changed. Needs the Snowflake settings in .env.
+    concurrency_limit: 1
+    work_pool:
+      name: local

@@ -19,6 +19,8 @@ The `clothing-reviews` flow in `Flows/` also builds these models after loading n
 
 The models of Claude's labels need the tables that the `label-reviews` flow creates. Run that flow once first,
 without `--submit` if you only want the tables, or add `--exclude source:raw.claude_review_labels+`.
+In the same way, the models of the embeddings need the `embed-reviews` flow, or
+`--exclude source:raw.review_embeddings+`.
 
 To check the SQL style, run this from `DBT/`. Use `fix` instead of `lint` to correct most problems:
 
@@ -34,8 +36,9 @@ python -m poetry -P ../Flows run sqlfluff lint models tests
 | `fct_clothing_reviews` | review | Questions about reviews, and the AI features |
 | `agg_clothing_reviews_by_department` | department | Dashboards |
 | `agg_clothing_reviews_by_product` | product (`clothing_id`) | Dashboards. Most products have only a few reviews |
-
-| `int_clothing_reviews_for_ai` (view) | review with text | The text that AI models label |
+| `int_clothing_reviews_for_ai` (view) | review with text | The text that AI models label and embed |
+| `stg_review_embeddings` (view) | embedding | Every embedding, including those of older texts |
+| `fct_clothing_review_embeddings` | review with text | The chatbot's search by meaning |
 | `stg_claude_review_labels` (view) | labeled review and prompt version | Checking failures and token use |
 | `fct_clothing_review_labels` | labeled review | Questions about sentiment, topics and sizing |
 | `agg_clothing_review_labels_by_rating` | star rating | What drives low and high ratings, and checking the labels |

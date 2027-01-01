@@ -90,7 +90,7 @@ def build_dbt_models() -> None:
     """Build and test everything that depends on the reviews. Fails if any model or test does.
 
     Each model and test shows up as its own task in Prefect. dbt retries dropped connections itself.
-    Models of the Claude labels are left to the label-reviews flow, which creates their source.
+    Models of the labels and embeddings are left to the flows that create their sources.
     """
     configure_dbt()
     PrefectDbtRunner().invoke(
@@ -98,7 +98,7 @@ def build_dbt_models() -> None:
             # "build" creates the models and runs their tests. The + means "and everything after it"
             "build",
             *("--select", "source:raw.clothing_reviews+"),
-            *("--exclude", "source:raw.claude_review_labels+"),
+            *("--exclude", "source:raw.claude_review_labels+", "source:raw.review_embeddings+"),
         ]
     )
 

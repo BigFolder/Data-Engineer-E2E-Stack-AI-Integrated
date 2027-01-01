@@ -26,6 +26,8 @@ from anthropic.types.messages.batch_create_params import Request
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
+from flows.classes.reviews import Review
+
 MODEL = "claude-haiku-5-5"
 # How much Claude thinks before it replies. Low is enough for short reviews
 EFFORT = "low"
@@ -85,15 +87,6 @@ OUTPUT_SCHEMA = transform_schema(ReviewLabels)
 PROMPT_VERSION = hashlib.sha256(
     json.dumps([INSTRUCTIONS, OUTPUT_SCHEMA, EFFORT, MAX_TOKENS], sort_keys=True).encode()
 ).hexdigest()[:12]
-
-
-@dataclass(frozen=True)
-class Review:
-    """A review to label. The hash is 32 characters, and changes when the text does."""
-
-    review_id: int
-    input_hash: str
-    input_text: str
 
 
 @dataclass(frozen=True)

@@ -22,6 +22,7 @@ from flows.classes.sql_chatbot import (
     CHATBOT_PREFIX,
     DEFAULT_MODEL,
     PRICES,
+    Answer,
     ChatbotError,
     SqlChatbot,
 )
@@ -31,12 +32,15 @@ from flows.classes.sql_chatbot import (
 class Case:
     """A question with either the SQL for the right answer, or words of which one must appear.
 
-    Every value in the first row that the SQL returns must appear in the chatbot's answer.
+    Every value in the first row that the SQL returns must appear in the chatbot's answer. With
+    search, the chatbot must also have searched the reviews, name one that it found, and quote only
+    what the reviews say.
     """
 
     question: str
     sql: str | None = None
     any_of: tuple[str, ...] = ()
+    search: bool = False
 
 
 CASES = [
@@ -91,6 +95,14 @@ CASES = [
         "How many reviews have no text?",
         "select count(*) from fct_clothing_reviews where not has_review_text",
     ),
+    # No column has the answer to these, so the chatbot has to search the reviews
+    Case("What do customers say about itchy sweaters?", any_of=("itch", "scratch"), search=True),
+    Case("Did anyone have trouble with a zipper? Give examples.", any_of=("zip",), search=True),
+    Case(
+        "Did anyone wear one of the dresses to a wedding? What did they say?",
+        any_of=("wedding",),
+        search=True,
+    ),
     # These cannot be answered, and the chatbot should say why
     Case("Which month had the most reviews?", any_of=("date",)),
     Case("Which product sold the most units last year?", any_of=("sales", "sold", "units")),
@@ -122,12 +134,41 @@ def is_right(answer: str, expected: Sequence[Any]) -> bool:
     return True
 
 
-def check(case: Case, answer: str, connection: SnowflakeConnection) -> bool:
+def names_a_found_review(answer: Answer) -> bool:
+    """Check that the answer has the number of a review that a search returned."""
+    found = {
+        str(row["REVIEW_ID"]) for query in answer.queries if query.search for row in query.rows
+    }
+    return not found.isdisjoint(re.findall(r"\d+", answer.text.replace(",", "")))
+
+
+def quotes_are_real(answer: Answer) -> bool:
+    """Check that every quote of four words or more is in a review that Claude received."""
+    texts = " ".join(
+        _plain(str(value))
+        for query in answer.queries
+        for row in query.rows
+        for value in row.values()
+    )
+    quotes = re.findall(r'"([^"]+)"', answer.text.replace("\u201c", '"').replace("\u201d", '"'))
+    # Claude may leave out a part in the middle, and marks that with dots
+    parts = [_plain(part) for quote in quotes for part in re.split(r"\.\.\.|\u2026", quote)]
+    return all(part in texts for part in parts if len(part.split()) >= 4)
+
+
+def _plain(text: str) -> str:
+    """Keep only the words, because punctuation around a quote often differs."""
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def check(case: Case, answer: Answer, connection: SnowflakeConnection) -> bool:
     """Compare the chatbot's answer with the right one."""
     if case.sql:
-        return is_right(answer, list(connection.query(case.sql)[0].values()))
+        return is_right(answer.text, list(connection.query(case.sql)[0].values()))
+    if case.search and not (names_a_found_review(answer) and quotes_are_real(answer)):
+        return False
     # Claude can write a curly apostrophe, which would not match "can't"
-    plain = answer.replace("\u2019", "'").lower()
+    plain = answer.text.replace("\u2019", "'").lower()
     return any(text in plain for text in case.any_of)
 
 
@@ -140,16 +181,16 @@ def evaluate(connection: SnowflakeConnection, model: str, max_cost: float) -> fl
         chatbot = SqlChatbot(connection, model=model, max_cost=max_cost - total_cost)
         started = time.monotonic()
         try:
-            answer = chatbot.ask(case.question).text
-            passed = check(case, answer, connection)
+            answer = chatbot.ask(case.question)
+            text, passed = answer.text, check(case, answer, connection)
         except ChatbotError as error:
-            answer, passed = str(error), False
+            text, passed = str(error), False
         seconds += time.monotonic() - started
         total_cost += chatbot.total_cost
         right += passed
         print(f"  {'right' if passed else 'WRONG'}  {case.question}")
         if not passed:
-            print(f"         {answer}")
+            print(f"         {text}")
     print(
         f"  {right} of {len(CASES)} right, ${total_cost / len(CASES):.4f} and "
         f"{seconds / len(CASES):.1f} seconds per question, ${total_cost:.4f} in total"
