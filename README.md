@@ -78,11 +78,13 @@ in [DBT/seeds/](DBT/seeds/), and `agg_review_label_accuracy` scores every versio
 
 ## Claude Code agents
 
-Two agents in `.claude/agents/` help with the work in this repo:
+Three agents in `.claude/agents/` help with the work in this repo:
 
 - **dbt-engineer** designs, writes, tests and validates dbt models. Its Snowflake login can read `RAW` and
   build in the dev `ANALYTICS` schema, and nothing else. The `choose-materialization` skill guides it in
   choosing between views, tables and incremental models.
+- **prefect-deploy** deploys the flows, on a free local Prefect server by default. It asks before it uses
+  anything that costs money or turns on a schedule.
 - **poetry-deps** upgrades Python libraries, and checks our code for breaking changes first.
 
 ## Data

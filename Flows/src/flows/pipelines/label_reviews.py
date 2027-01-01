@@ -13,9 +13,9 @@ from prefect_dbt import PrefectDbtRunner
 
 from flows.classes.claude_reviews import ClaudeReviewLabeler, Review, cost
 from flows.classes.dbt import DBT_PREFIX, configure_dbt
+from flows.classes.retries import RETRY_DELAYS, is_worth_retrying
 from flows.classes.review_label_store import ReviewLabelStore
 from flows.classes.snowflake import SnowflakeConnection, SnowflakeSettings
-from flows.tasks.retries import RETRY_DELAYS, is_worth_retrying
 
 DEFAULT_LIMIT = 50
 DEFAULT_MAX_COST = 0.10

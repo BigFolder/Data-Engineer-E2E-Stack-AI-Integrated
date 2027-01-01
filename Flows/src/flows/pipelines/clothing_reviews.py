@@ -10,9 +10,9 @@ from prefect import flow, task
 from prefect_dbt import PrefectDbtRunner
 
 from flows.classes.dbt import configure_dbt
+from flows.classes.retries import RETRY_DELAYS, is_worth_retrying
 from flows.classes.s3_to_snowflake import CsvColumn, CsvTable, S3CsvLoader
 from flows.classes.snowflake import SnowflakeConnection
-from flows.tasks.retries import RETRY_DELAYS, is_worth_retrying
 
 CLOTHING_REVIEWS = CsvTable(
     name="CLOTHING_REVIEWS",

@@ -15,9 +15,9 @@ python -m poetry run ruff check .
 
 ## Layout
 
-- `src/flows/pipelines/`: one module per pipeline, holding the flow and the tasks only it uses
-- `src/flows/tasks/`: tasks and task settings, such as retries, used by two or more pipelines
-- `src/flows/classes/`: reusable plain Python classes, such as a Snowflake connection or an S3 loader
+- `src/flows/pipelines/`: one module per pipeline, holding the flow and its tasks
+- `src/flows/classes/`: all code shared by pipelines, such as a Snowflake connection, an S3 loader or retry
+  settings
 - `tests/`: pytest tests
 
 Add a dependency with `python -m poetry add <package>`, and commit `poetry.lock` with it.
