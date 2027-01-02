@@ -3,10 +3,13 @@
 1. check_file: stop before anything is uploaded if the file has the wrong columns, too many empty
    values or repeated IDs.
 2. create_table: create the table on the first run.
-3. check_size: stop if the file has far fewer rows than the one in use, because it may be cut off.
-4. upload: put the file in S3.
+3. check_size: stop if the file has far fewer rows than the one in use for the same year, because it
+   may be cut off.
+4. upload: put the file in S3. For a file that is there already, download gets a copy for the
+   checks above instead.
 5. load: Snowflake copies the rows from S3 by itself, which is much faster than sending them one by
-   one. They replace the rows that an earlier run loaded from the same file.
+   one. They replace the rows that an earlier run loaded from the same file, and are saved with the
+   year the file covers, so that each year can be added or corrected without touching the others.
 6. count_rows: lets the caller check that every row arrived.
 
 A stage is Snowflake's name for a place to read files from, here a folder in our S3 bucket.
@@ -29,6 +32,8 @@ from flows.classes.snowflake import SnowflakeConnection
 # Names that are safe to put into SQL and S3 paths
 _IDENTIFIER = re.compile(r"[A-Z][A-Z0-9_]*")
 _FOLDER = re.compile(r"[a-z0-9_]+")
+# A file name only, without folders
+_CSV_NAME = re.compile(r"[A-Za-z0-9_-]+[.]csv")
 
 # A file with a smaller share of the current rows than this is probably cut off
 MIN_SHARE_OF_CURRENT_ROWS = 0.9
@@ -135,17 +140,22 @@ class S3CsvLoader:
             raise ValueError(f"{path.name}: {'; '.join(problems)}")
         return rows
 
-    def check_size(self, rows: int) -> None:
-        """Fail if a file has far fewer rows than the one in use. The table must exist."""
+    def check_size(self, rows: int, year: int) -> None:
+        """Fail if a file has far fewer rows than the one in use for its year.
+
+        The table must exist.
+        """
         result = self._connection.query(
             f"select count(*) as ROW_COUNT from {self._table.name} where _SOURCE_FILE = "
-            f"(select _SOURCE_FILE from {self._table.name} "
-            "order by _LOADED_AT desc, _SOURCE_FILE desc limit 1)"
+            f"(select _SOURCE_FILE from {self._table.name} where _FILE_YEAR = %s "
+            "order by _LOADED_AT desc, _SOURCE_FILE desc limit 1)",
+            [year],
         )
         current = result[0]["ROW_COUNT"]
         if rows < MIN_SHARE_OF_CURRENT_ROWS * current:
             raise ValueError(
-                f"The file has {rows} rows, but the one in use has {current}. It may be cut off. "
+                f"The file has {rows} rows, but the one in use for {year} has {current}. "
+                "It may be cut off. "
                 "If it is right, allow fewer rows"
             )
 
@@ -160,32 +170,64 @@ class S3CsvLoader:
             self._s3.upload_file(str(path), bucket, key)
         return key
 
-    def create_table(self) -> None:
-        """Create the table if it does not exist."""
+    def download(self, name: str, path: Path) -> str:
+        """Save a copy of a file that is already in S3, and return its S3 key."""
+        if not _CSV_NAME.fullmatch(name):
+            raise ValueError(f"Not the name of a CSV file, such as 1a2b3c.csv: {name!r}")
+        bucket, prefix = self._stage_location()
+        key = f"{prefix}{self._table.folder}/{name}"
+        if not self._exists(bucket, key):
+            raise FileNotFoundError(f"S3 has no file {key}")
+        self._s3.download_file(bucket, key, str(path))
+        return key
+
+    def create_table(self, temporary: bool = False) -> None:
+        """Create the table if it does not exist.
+
+        A temporary table is gone when the connection closes.
+        """
         columns = ", ".join(f"{column.name} {column.type}" for column in self._table.columns)
         self._connection.query(
-            f"create table if not exists {self._table.name} "
-            f"({columns}, _SOURCE_FILE varchar, _LOADED_AT timestamp_ltz)"
+            f"create {'temporary ' if temporary else ''}table if not exists {self._table.name} "
+            f"({columns}, _SOURCE_FILE varchar, _LOADED_AT timestamp_ltz, _FILE_YEAR number)"
+        )
+        # For a table from before files had a year
+        self._connection.query(
+            f"alter table {self._table.name} add column if not exists _FILE_YEAR number"
         )
 
-    def load(self, key: str, expected: int) -> int:
+    def load(self, key: str, expected: int, year: int) -> int:
         """Replace the rows of one S3 file, all or nothing, and return how many there are.
 
-        If a row is invalid or the number of rows is wrong, the table stays as it was: closing the
-        connection undoes the unfinished transaction.
+        If a row is invalid, the number of rows is wrong or an ID belongs to another year, the table
+        stays as it was: the unfinished transaction is undone.
         """
+        self._connection.query("begin")
+        try:
+            loaded = self._replace(key, expected, year)
+        except Exception:
+            self._connection.query("rollback")
+            raise
+        self._connection.query("commit")
+        return loaded
+
+    def _replace(self, key: str, expected: int, year: int) -> int:
         names = ", ".join(column.name for column in self._table.columns)
         # Snowflake calls the columns of a file $1, $2, and so on
         fields = ", ".join(f"${i}" for i in range(1, len(self._table.columns) + 1))
-        # A transaction: other connections see the delete and the new rows at once, or neither
-        self._connection.query("begin")
-        self._connection.query(f"delete from {self._table.name} where _SOURCE_FILE = %s", [key])
+        # In a transaction, so other connections see the delete and the new rows at once, or
+        # neither. Rows without a year are from before files had one
+        self._connection.query(
+            f"delete from {self._table.name} where _SOURCE_FILE = %s "
+            "and (_FILE_YEAR = %s or _FILE_YEAR is null)",
+            [key, year],
+        )
         # metadata$... records which file each row came from, and when it was loaded.
         # Snowflake remembers which files it has loaded and skips them. force turns that off,
         # because the delete above already prevents duplicates.
         results = self._connection.query(
-            f"copy into {self._table.name} ({names}, _SOURCE_FILE, _LOADED_AT) "
-            f"from (select {fields}, metadata$filename, metadata$start_scan_time "
+            f"copy into {self._table.name} ({names}, _SOURCE_FILE, _LOADED_AT, _FILE_YEAR) "
+            f"from (select {fields}, metadata$filename, metadata$start_scan_time, {int(year)} "
             f"from @{self._stage}/{self._table.folder}/) "
             "file_format = (type = csv skip_header = 1 field_optionally_enclosed_by = '\"' "
             "escape_unenclosed_field = none empty_field_as_null = true null_if = ()) "
@@ -196,8 +238,36 @@ class S3CsvLoader:
         loaded = sum(result.get("rows_loaded", 0) for result in results)
         if loaded != expected:
             raise ValueError(f"{key}: expected to load {expected} rows, but loaded {loaded}")
-        self._connection.query("commit")
+        for column in self._table.columns:
+            if column.unique:
+                self._check_other_years(column.name, key, year)
         return loaded
+
+    def _check_other_years(self, column: str, key: str, year: int) -> None:
+        """Fail if the file has IDs that are in use for another year.
+
+        For example, if a file is loaded again with the wrong year.
+        """
+        table = self._table.name
+        result = self._connection.query(
+            # The newest file of each other year
+            f"with other_files as (select _FILE_YEAR, _SOURCE_FILE from {table} "
+            "where _FILE_YEAR is distinct from %s group by _FILE_YEAR, _SOURCE_FILE "
+            "qualify row_number() over (partition by _FILE_YEAR "
+            "order by max(_LOADED_AT) desc, _SOURCE_FILE desc) = 1) "
+            f"select count(*) as CLASHES from {table} as new "
+            f"inner join {table} as other on new.{column} = other.{column} "
+            "inner join other_files on other._SOURCE_FILE = other_files._SOURCE_FILE "
+            "and other._FILE_YEAR is not distinct from other_files._FILE_YEAR "
+            "where new._SOURCE_FILE = %s and new._FILE_YEAR = %s",
+            [year, key, year],
+        )
+        clashes = result[0]["CLASHES"]
+        if clashes:
+            raise ValueError(
+                f"{key}: {clashes} values of {column} are already in use for another year. "
+                f"Check that {year} is the right year. IDs must continue where the last file ended"
+            )
 
     def count_rows(self, key: str) -> int:
         """Return the number of rows in the table that came from one S3 file."""

@@ -77,11 +77,18 @@ python -m poetry run python -m flows.tools.run_dbt build --select int_cortex_rev
 
 ## Cleaning decisions
 
-- **Reviews loaded more than once:** each CSV file holds the whole dataset, so only the file that was loaded
-  last is used. Reviews that it no longer has disappear, and loading an older file again brings its values back.
-- **Repeated IDs:** if that file has the same `review_id` twice, neither row is dropped. The `unique` test on
-  `stg_clothing_reviews` fails, and the tables are not built, so they keep their earlier contents. A broken file
-  no longer matters once a good one has been loaded after it.
+- **One file per year:** each CSV file holds all reviews of one year, and the newest file of each year is used.
+  A new year is added to the others. A corrected file replaces only its own year: reviews that it no longer has
+  disappear, and loading an older file again brings its values back.
+- **Files without a year:** rows that were loaded before files had a year count as a year of their own, so they
+  stay in use next to the others.
+- **The year is not a date:** the dataset has no dates, and the year only says which delivery a review came from.
+  `file_year` is therefore only in `stg_clothing_reviews`. In the final tables, people and the chatbot could
+  mistake it for the date of a review.
+- **Repeated IDs:** IDs continue from one year to the next. If a file has the same `review_id` twice, or two years
+  share one, neither row is dropped. The `unique` test on `stg_clothing_reviews` fails, and the tables are not
+  built, so they keep their earlier contents. A broken file no longer matters once a good one has been loaded
+  after it for the same year.
 - **Misspelled division:** "Initmates" becomes "Intimates" (1,502 reviews).
 - **Missing categories:** "Unknown" replaces the missing division, department and class of 14 reviews.
 - **HTML codes in text:** codes such as `&amp;#39;` become the character they stand for (60 reviews).

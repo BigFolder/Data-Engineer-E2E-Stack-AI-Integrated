@@ -223,7 +223,7 @@ Three questions to ask of any pipeline, and the answers here:
 |---|---|
 | **What if it runs twice?** | The tables stay the same. A load replaces the rows of its own file in one transaction, the final tables are rebuilt with one row per review, and reviews that already have labels are not paid for again. |
 | **What if the data is bad?** | The flow refuses a file with other columns, too many empty values, repeated review numbers or far fewer rows than before, and uploads nothing. dbt then tests the values before it replaces the reviews table and its summaries. |
-| **How do you go back or reload?** | Run the flow with the file you want. Nothing depends on today's date. The reviews have no dates, so a file takes the place of a daily partition. |
+| **How do you go back or reload?** | Run the flow with the file you want, from your computer or by its name in S3. Each file covers one year, and replaces only that year. [A walkthrough](Flows/README.md#load-the-clothing-reviews) shows it with two years. Nothing depends on today's date. |
 
 What it does not do yet:
 
