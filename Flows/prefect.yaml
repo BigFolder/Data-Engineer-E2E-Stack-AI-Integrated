@@ -27,8 +27,8 @@ deployments:
     entrypoint: flows.pipelines.clothing_reviews.clothing_reviews_flow
     description: >-
       Loads the clothing reviews CSV into Snowflake through S3, then builds and tests the dbt models. Needs
-      the path to the CSV, an AWS login, and the Snowflake settings and dbt login in .env. Loading the same file
-      again adds nothing.
+      the path to the CSV or, for a file that is already in S3, its name there. Also needs an AWS login, and the
+      Snowflake settings and dbt login in .env. Loading the same file again replaces its rows.
     concurrency_limit: 1 # Two runs at once could load the same file twice
     work_pool:
       name: local

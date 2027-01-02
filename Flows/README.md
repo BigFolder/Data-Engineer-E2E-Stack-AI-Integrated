@@ -60,7 +60,14 @@ them again in one transaction, so there are no duplicates, and nobody sees a hal
 
 dbt then tests the values, such as ratings from 1 to 5, before it replaces the final tables.
 
-**To go back to earlier data,** run the flow with the earlier file. The models use only the file that was loaded
+**To go back to earlier data,** run the flow with the earlier file. Every file that was loaded is still in S3, so
+its name there is enough. The same checks run on a temporary copy, and nothing is uploaded:
+
+```
+python -m poetry run python -m flows.pipelines.clothing_reviews --from-s3 <name>.csv
+```
+
+`_SOURCE_FILE` in `RAW.CLOTHING_REVIEWS` has the names. The models use only the file that was loaded
 last, so each file must have all the reviews. The rows of other files stay in `RAW`, where `_SOURCE_FILE` and
 `_LOADED_AT` record where each row came from. The data has no dates, so files take the place of the daily
 partitions that a pipeline with dated data would reload.

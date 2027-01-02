@@ -104,6 +104,27 @@ def test_upload_does_not_hide_access_errors(tmp_path):
         make_loader(STAGE, s3)[0].upload(write(tmp_path, ",Text\n0,a\n"))
 
 
+def test_download_copies_a_file_from_the_stage_folder(tmp_path):
+    s3 = MagicMock()
+    path = tmp_path / "copy.csv"
+    assert make_loader(STAGE, s3)[0].download("1a2b.csv", path) == "raw/reviews/1a2b.csv"
+    s3.download_file.assert_called_once_with("demo-bucket", "raw/reviews/1a2b.csv", str(path))
+
+
+def test_download_reports_a_missing_file(tmp_path):
+    s3 = MagicMock()
+    s3.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
+    with pytest.raises(FileNotFoundError, match="raw/reviews/1a2b.csv"):
+        make_loader(STAGE, s3)[0].download("1a2b.csv", tmp_path / "copy.csv")
+    s3.download_file.assert_not_called()
+
+
+@pytest.mark.parametrize("name", ["../other/x.csv", "folder/x.csv", "x.txt", ""])
+def test_download_only_takes_plain_file_names(tmp_path, name):
+    with pytest.raises(ValueError, match="Not the name of a CSV file"):
+        make_loader(STAGE)[0].download(name, tmp_path / "copy.csv")
+
+
 def statements(connection):
     return [call.args[0] for call in connection.query.call_args_list]
 
