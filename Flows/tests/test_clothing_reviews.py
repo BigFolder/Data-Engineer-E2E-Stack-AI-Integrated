@@ -26,7 +26,9 @@ def loader(monkeypatch):
 @flow
 def copy_only():
     # The real settings, without the waiting
-    return clothing_reviews.copy_into_snowflake.with_options(retry_delay_seconds=0)("raw/x.csv", 5)
+    return clothing_reviews.copy_into_snowflake.with_options(retry_delay_seconds=0)(
+        "raw/x.csv", 5, 2026
+    )
 
 
 def test_outage_is_retried_until_it_works(loader):
@@ -57,7 +59,7 @@ def test_models_are_built_after_loading(loader, monkeypatch, tmp_path):
     loader.check_file.return_value = loader.load.return_value = loader.count_rows.return_value = 5
     loader.upload.return_value = "raw/x.csv"
 
-    assert clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv") == 5
+    assert clothing_reviews.clothing_reviews_flow(2026, tmp_path / "x.csv") == 5
 
     runner.invoke.assert_called_once()
     assert "source:raw.clothing_reviews+" in runner.invoke.call_args.args[0]
@@ -70,7 +72,7 @@ def test_a_bad_file_is_never_uploaded(loader, monkeypatch, tmp_path, problem):
     getattr(loader, problem).side_effect = ValueError("bad file")
 
     with pytest.raises(ValueError, match="bad file"):
-        clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv")
+        clothing_reviews.clothing_reviews_flow(2026, tmp_path / "x.csv")
 
     loader.upload.assert_not_called()
     loader.load.assert_not_called()
@@ -79,7 +81,7 @@ def test_a_bad_file_is_never_uploaded(loader, monkeypatch, tmp_path, problem):
 
 def test_a_smaller_file_can_be_allowed(loader):
     loader.check_file.return_value = 5
-    assert clothing_reviews.check_csv.fn("x.csv", allow_fewer_rows=True) == 5
+    assert clothing_reviews.check_csv.fn("x.csv", 2026, allow_fewer_rows=True) == 5
     loader.check_size.assert_not_called()
 
 
@@ -90,11 +92,11 @@ def test_a_file_in_s3_is_checked_and_loaded_without_an_upload(loader, monkeypatc
     loader.download.return_value = "raw/x.csv"
     loader.check_file.return_value = loader.load.return_value = loader.count_rows.return_value = 5
 
-    assert clothing_reviews.clothing_reviews_flow(csv_path="", from_s3="x.csv") == 5
+    assert clothing_reviews.clothing_reviews_flow(2026, csv_path="", from_s3="x.csv") == 5
 
-    loader.check_size.assert_called_once_with(5)
+    loader.check_size.assert_called_once_with(5, 2026)
     loader.upload.assert_not_called()
-    loader.load.assert_called_once_with("raw/x.csv", 5)
+    loader.load.assert_called_once_with("raw/x.csv", 5, 2026)
     runner.invoke.assert_called_once()
 
 
@@ -102,7 +104,7 @@ def test_a_bad_file_in_s3_is_not_loaded(loader):
     loader.download.return_value = "raw/x.csv"
     loader.check_file.side_effect = ValueError("bad file")
     with pytest.raises(ValueError, match="bad file"):
-        clothing_reviews.clothing_reviews_flow(from_s3="x.csv")
+        clothing_reviews.clothing_reviews_flow(2026, from_s3="x.csv")
     loader.load.assert_not_called()
 
 
@@ -112,7 +114,7 @@ def test_a_bad_file_in_s3_is_not_loaded(loader):
 )
 def test_exactly_one_file_is_needed(loader, files):
     with pytest.raises(ValueError, match="Give either"):
-        clothing_reviews.clothing_reviews_flow(**files)
+        clothing_reviews.clothing_reviews_flow(2026, **files)
 
 
 def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_path):
@@ -122,6 +124,6 @@ def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_p
     loader.load.return_value, loader.upload.return_value = 4, "raw/x.csv"
 
     with pytest.raises(ValueError, match="expected 5 rows"):
-        clothing_reviews.clothing_reviews_flow(tmp_path / "x.csv")
+        clothing_reviews.clothing_reviews_flow(2026, tmp_path / "x.csv")
 
     runner.invoke.assert_not_called()

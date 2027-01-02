@@ -8,13 +8,17 @@ The flow at the bottom runs these steps in order, and stops at the first one tha
    and this step is skipped.
 3. Copy it from S3 into the RAW.CLOTHING_REVIEWS table, in place of any rows it loaded before.
 4. Check that every row arrived.
-5. Build and test the dbt models that use the reviews. They read the file that was loaded last.
+5. Build and test the dbt models that use the reviews. They read the newest file of each year.
 
-Running it again with the same file gives the same tables. To go back to an earlier version of the
-data, run it with that file, or with its name in S3:
+Each file holds all the reviews of one year, with IDs that continue where the year before ended. A
+new year is added to the others, and another file for the same year replaces only that year. Running
+it again with the same file gives the same tables. To go back to an earlier version of a year, run
+it with that file, or with its name in S3:
 
-python -m flows.pipelines.clothing_reviews "<path to the CSV>"
-python -m flows.pipelines.clothing_reviews --from-s3 <name>.csv
+python -m flows.pipelines.clothing_reviews "<path to the CSV>" --year 2025
+python -m flows.pipelines.clothing_reviews --from-s3 <name>.csv --year 2025
+
+tools/demo_yearly_files.py shows this step by step.
 
 In Prefect, a flow is the whole job and a task is one step of it. Each task shows up by name in the
 Prefect UI, and can be retried without starting over.
@@ -62,11 +66,11 @@ CLOTHING_REVIEWS = CsvTable(
     retry_delay_seconds=RETRY_DELAYS,
     retry_condition_fn=is_worth_retrying,
 )
-def check_csv(csv_path: Path, allow_fewer_rows: bool) -> int:
+def check_csv(csv_path: Path, year: int, allow_fewer_rows: bool) -> int:
     """Fail if the file looks wrong, before anything is uploaded. Returns its row count."""
     with SnowflakeConnection() as connection:
         loader = S3CsvLoader(connection, CLOTHING_REVIEWS)
-        return _check(loader, csv_path, allow_fewer_rows)
+        return _check(loader, csv_path, year, allow_fewer_rows)
 
 
 @task(
@@ -75,20 +79,20 @@ def check_csv(csv_path: Path, allow_fewer_rows: bool) -> int:
     retry_delay_seconds=RETRY_DELAYS,
     retry_condition_fn=is_worth_retrying,
 )
-def check_s3_file(name: str, allow_fewer_rows: bool) -> tuple[str, int]:
+def check_s3_file(name: str, year: int, allow_fewer_rows: bool) -> tuple[str, int]:
     """Do the same checks on a file that is already in S3. Returns its S3 key and row count."""
     with SnowflakeConnection() as connection, TemporaryDirectory() as folder:
         loader = S3CsvLoader(connection, CLOTHING_REVIEWS)
         copy = Path(folder) / "copy.csv"
         key = loader.download(name, copy)
-        return key, _check(loader, copy, allow_fewer_rows)
+        return key, _check(loader, copy, year, allow_fewer_rows)
 
 
-def _check(loader: S3CsvLoader, csv_path: Path, allow_fewer_rows: bool) -> int:
+def _check(loader: S3CsvLoader, csv_path: Path, year: int, allow_fewer_rows: bool) -> int:
     rows = loader.check_file(csv_path)
     loader.create_table()
     if not allow_fewer_rows:
-        loader.check_size(rows)
+        loader.check_size(rows, year)
     return rows
 
 
@@ -110,10 +114,10 @@ def upload_to_s3(csv_path: Path) -> str:
     retry_delay_seconds=RETRY_DELAYS,
     retry_condition_fn=is_worth_retrying,
 )
-def copy_into_snowflake(key: str, expected: int) -> int:
+def copy_into_snowflake(key: str, expected: int, year: int) -> int:
     """Put the file's rows in the table, replacing those of an earlier run. Returns how many."""
     with SnowflakeConnection() as connection:
-        return S3CsvLoader(connection, CLOTHING_REVIEWS).load(key, expected)
+        return S3CsvLoader(connection, CLOTHING_REVIEWS).load(key, expected, year)
 
 
 @task(
@@ -149,31 +153,35 @@ def build_dbt_models() -> None:
 
 @flow(name="clothing-reviews", log_prints=True)
 def clothing_reviews_flow(
-    csv_path: Path | None = None, from_s3: str | None = None, allow_fewer_rows: bool = False
+    year: int,
+    csv_path: Path | None = None,
+    from_s3: str | None = None,
+    allow_fewer_rows: bool = False,
 ) -> int:
     """Load the CSV into Snowflake through S3, then build its models. Returns the rows loaded.
 
-    Give either csv_path or from_s3. The file replaces the reviews in use, so it must have all of
-    them.
+    Give either csv_path or from_s3. The file replaces the reviews in use for its year, so it must
+    have all reviews of that year. Other years stay as they are.
 
     Args:
+        year: The year that the file covers.
         csv_path: A CSV file on this computer.
         from_s3: The name of a CSV file that an earlier run uploaded, such as 1a2b3c.csv.
         allow_fewer_rows: Turn on if the file is meant to have over 10% fewer rows than the one in
-            use.
+            use for the same year.
     """
     # A field left empty in the Prefect UI can arrive as an empty text, which as a path means "."
     has_path = csv_path not in (None, Path())
     if has_path == bool(from_s3):
         raise ValueError("Give either the path of a CSV file or the name of one in S3")
     if from_s3:
-        key, expected = check_s3_file(from_s3, allow_fewer_rows)
+        key, expected = check_s3_file(from_s3, year, allow_fewer_rows)
     else:
-        expected = check_csv(csv_path, allow_fewer_rows)
+        expected = check_csv(csv_path, year, allow_fewer_rows)
         key = upload_to_s3(csv_path)
-    loaded = copy_into_snowflake(key, expected)
+    loaded = copy_into_snowflake(key, expected, year)
     check_row_count(key, expected)
-    print(f"Loaded {loaded} rows. {key} has all {expected} rows in Snowflake.")
+    print(f"Loaded {loaded} rows for {year}. {key} has all {expected} rows in Snowflake.")
     build_dbt_models()
     return loaded
 
@@ -183,10 +191,11 @@ if __name__ == "__main__":
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("csv_path", type=Path, nargs="?", help="a CSV file on this computer")
     source.add_argument("--from-s3", metavar="NAME", help="a CSV file that is already in S3")
+    parser.add_argument("--year", type=int, required=True, help="the year that the file covers")
     parser.add_argument(
         "--allow-fewer-rows",
         action="store_true",
-        help="load the file even if it has over 10%% fewer rows than the one in use",
+        help="load the file even if it has over 10%% fewer rows than the one in use for its year",
     )
     args = parser.parse_args()
-    clothing_reviews_flow(args.csv_path, args.from_s3, args.allow_fewer_rows)
+    clothing_reviews_flow(args.year, args.csv_path, args.from_s3, args.allow_fewer_rows)

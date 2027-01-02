@@ -71,13 +71,13 @@ def test_check_file_rejects_bad_data(tmp_path, text, message):
 
 def test_check_size_rejects_a_file_that_may_be_cut_off():
     loader = make_loader([{"ROW_COUNT": 100}])[0]
-    loader.check_size(90)
-    with pytest.raises(ValueError, match="89 rows, but the one in use has 100"):
-        loader.check_size(89)
+    loader.check_size(90, 2026)
+    with pytest.raises(ValueError, match="89 rows, but the one in use for 2026 has 100"):
+        loader.check_size(89, 2026)
 
 
 def test_check_size_allows_any_first_file():
-    make_loader([{"ROW_COUNT": 0}])[0].check_size(1)
+    make_loader([{"ROW_COUNT": 0}])[0].check_size(1, 2026)
 
 
 def test_upload_sends_new_files_to_the_stage_folder(tmp_path):
@@ -129,29 +129,49 @@ def statements(connection):
     return [call.args[0] for call in connection.query.call_args_list]
 
 
-def test_load_replaces_the_rows_of_the_same_file():
-    loader, connection = make_loader([{"rows_loaded": 5}])
+def make_loading_loader(copy_result, clashes=0):
+    """A loader whose connection answers the copy and the search for clashing IDs."""
+    loader, connection = make_loader()
 
-    assert loader.load("raw/reviews/x.csv", 5) == 5
+    def answer(sql, params=None):
+        if sql.startswith("copy"):
+            return [copy_result]
+        return [{"CLASHES": clashes}] if sql.startswith("with") else []
 
-    begin, delete, copy, commit = connection.query.call_args_list
+    connection.query.side_effect = answer
+    return loader, connection
+
+
+def test_load_replaces_the_rows_of_the_same_file_and_year():
+    loader, connection = make_loading_loader({"rows_loaded": 5})
+
+    assert loader.load("raw/reviews/x.csv", 5, 2026) == 5
+
+    begin, delete, copy, clashes, commit = connection.query.call_args_list
     assert (begin.args[0], commit.args[0]) == ("begin", "commit")
-    assert delete.args == ("delete from REVIEWS where _SOURCE_FILE = %s", ["raw/reviews/x.csv"])
-    assert "copy into REVIEWS (ID, TEXT, _SOURCE_FILE, _LOADED_AT)" in copy.args[0]
-    assert "from @S3_RAW/reviews/" in copy.args[0]
+    assert "delete from REVIEWS where _SOURCE_FILE = %s and (_FILE_YEAR = %s" in delete.args[0]
+    assert delete.args[1] == ["raw/reviews/x.csv", 2026]
+    assert "copy into REVIEWS (ID, TEXT, _SOURCE_FILE, _LOADED_AT, _FILE_YEAR)" in copy.args[0]
+    assert "metadata$start_scan_time, 2026 from @S3_RAW/reviews/" in copy.args[0]
     # Without force, Snowflake would skip the file after its rows were deleted
     assert "force = true" in copy.args[0]
     assert copy.args[1] == ["x.csv"]
+    assert "new.ID = other.ID" in clashes.args[0]
 
 
 @pytest.mark.parametrize(
-    "result", [{"rows_loaded": 4}, {"status": "Copy executed with 0 files processed."}]
+    ("copy_result", "clashes", "message"),
+    [
+        ({"rows_loaded": 4}, 0, "expected to load 5 rows"),
+        ({"status": "Copy executed with 0 files processed."}, 0, "expected to load 5 rows"),
+        ({"rows_loaded": 5}, 3, "3 values of ID are already in use for another year"),
+    ],
 )
-def test_load_keeps_the_old_rows_if_the_count_is_wrong(result):
-    loader, connection = make_loader([result])
-    with pytest.raises(ValueError, match="expected to load 5 rows"):
-        loader.load("raw/reviews/x.csv", 5)
-    # Never committed, so Snowflake undoes the delete when the connection closes
+def test_load_keeps_the_old_rows_if_something_is_wrong(copy_result, clashes, message):
+    loader, connection = make_loading_loader(copy_result, clashes)
+    with pytest.raises(ValueError, match=message):
+        loader.load("raw/reviews/x.csv", 5, 2026)
+    assert statements(connection)[-1] == "rollback"
     assert "commit" not in statements(connection)
 
 

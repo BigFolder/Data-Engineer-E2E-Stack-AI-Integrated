@@ -41,7 +41,7 @@ Needs the deployed infrastructure, the Snowflake credentials below, and an AWS l
 Download the dataset linked in the main README, then run:
 
 ```
-python -m poetry run python -m flows.pipelines.clothing_reviews "<path to the CSV>"
+python -m poetry run python -m flows.pipelines.clothing_reviews "<path to the CSV>" --year 2025
 ```
 
 The flow checks the file, uploads it to S3, copies it into `RAW.CLOTHING_REVIEWS`, and fails unless every
@@ -56,21 +56,47 @@ them again in one transaction, so there are no duplicates, and nobody sees a hal
 - other columns than expected, or a row with too many or too few
 - more empty values than normal, such as over 10% of the review texts
 - a review number that appears twice
-- over 10% fewer rows than the file in use. If that is right, add `--allow-fewer-rows`
+- over 10% fewer rows than the file in use for the same year. If that is right, add `--allow-fewer-rows`
+
+A file whose review numbers are already in use for another year is refused during the load, which is then undone.
 
 dbt then tests the values, such as ratings from 1 to 5, before it replaces the final tables.
+
+**Each file covers one year,** and has all reviews of that year. Review numbers continue where the year before
+ended, so they are never used twice. `--year` says which year it is, and is saved as `_FILE_YEAR`:
+
+- a new year is added to the others
+- another file for the same year, such as a corrected one, replaces only that year
+
+The real dataset has no dates. Its year only says which delivery the rows came from, and loading it as 2025 is a
+choice made for this demo.
 
 **To go back to earlier data,** run the flow with the earlier file. Every file that was loaded is still in S3, so
 its name there is enough. The same checks run on a temporary copy, and nothing is uploaded:
 
 ```
-python -m poetry run python -m flows.pipelines.clothing_reviews --from-s3 <name>.csv
+python -m poetry run python -m flows.pipelines.clothing_reviews --from-s3 <name>.csv --year 2025
 ```
 
-`_SOURCE_FILE` in `RAW.CLOTHING_REVIEWS` has the names. The models use only the file that was loaded
-last, so each file must have all the reviews. The rows of other files stay in `RAW`, where `_SOURCE_FILE` and
-`_LOADED_AT` record where each row came from. The data has no dates, so files take the place of the daily
-partitions that a pipeline with dated data would reload.
+`_SOURCE_FILE` in `RAW.CLOTHING_REVIEWS` has the names. The models use the newest file
+of each year. The rows of older files stay in `RAW`, where `_SOURCE_FILE` and `_LOADED_AT` record where each row
+came from. A pipeline with daily data would work the same way, with a date instead of a year.
+
+**To see it step by step,** run the walkthrough. It cuts 2,000 reviews into a made-up 2025 and 2026, and uses a
+temporary table, so the real data is not touched:
+
+```
+python -m poetry run python -m flows.tools.demo_yearly_files "<path to the CSV>"
+```
+
+| Step | Rows in the table | In use for 2025 | In use for 2026 |
+|---|---|---|---|
+| 1. Load 2025 | 1,000 | 1,000 | |
+| 2. Load 2026 | 2,000 | 1,000 | 1,000 |
+| 3. Load 2026 again | 2,000 | 1,000 | 1,000 |
+| 4. Load a corrected 2025 with one review less | 2,999 | 999, corrected | 1,000 |
+| 5. Load that file as 2026 by mistake | 2,999, refused | 999, corrected | 1,000 |
+| 6. Load the first 2025 file again | 2,999 | 1,000 | 1,000 |
 
 After loading a file with other contents, also run `embed-reviews` and `label-reviews`, which costs money for new
 or changed texts. Until then, the tables of the labels and the search still describe the earlier file.

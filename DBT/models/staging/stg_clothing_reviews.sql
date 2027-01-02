@@ -1,4 +1,4 @@
--- Cleans the reviews as they were loaded: keeps the file that was loaded last, fixes the text, and
+-- Cleans the reviews as they were loaded: keeps the newest file of each year, fixes the text, and
 -- gives the columns clear names. Everything about reviews is built on this model.
 with source as (
 
@@ -16,21 +16,26 @@ with source as (
         class_name,
         _source_file,
         _loaded_at,
+        _file_year,
     from {{ source('raw', 'clothing_reviews') }}
 
 ),
 
-current_file as (
+current_files as (
 
-    -- Each file holds the whole dataset, and RAW keeps the older ones. Only the file loaded last
-    -- counts, so reviews that it no longer has disappear, and loading an older file again brings
-    -- its values back. A review_id that is repeated inside the file is kept on purpose: the unique
-    -- test must see it, and stop the tables from being built.
+    -- Each file holds all reviews of one year, and RAW keeps the older files. Only the file loaded
+    -- last for a year counts, so a new year is added to the others, and a corrected file replaces
+    -- only its own year. Reviews that the newer file no longer has disappear, and loading an older
+    -- file again brings its values back. A review_id that is repeated, in one file or in two years,
+    -- is kept on purpose: the unique test must see it, and stop the tables from being built.
     select *
     from source
     -- Compares files, not load times, because the rows of one file can differ slightly in time.
     -- "is not distinct from" also keeps rows without a file name, so that a test reports them.
     qualify _source_file is not distinct from first_value(_source_file) over (
+        -- Rows from before files had a year have none. They form a group of their own, so they
+        -- stay in use next to the real years.
+        partition by _file_year
         order by _loaded_at desc nulls last, _source_file desc nulls last
     )
 
@@ -58,7 +63,8 @@ cleaned as (
         coalesce(class_name, 'Unknown') as class_name,
         _source_file as source_file,
         _loaded_at as loaded_at,
-    from current_file
+        _file_year as file_year,
+    from current_files
 
 )
 

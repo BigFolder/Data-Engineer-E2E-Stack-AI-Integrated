@@ -8,21 +8,28 @@ sources:
       - name: clothing_reviews
         description: >
           Women's E-Commerce Clothing Reviews from Kaggle (CC0), loaded from CSV. One row per review and
-          loaded file. Each file holds the whole dataset. A file with different contents is added next to
-          the older ones, and loading a file again replaces its rows. Only the file that was loaded last
-          is used.
+          loaded file. Each file holds all reviews of one year, with IDs that continue from one year to
+          the next. A file with different contents is added next to the older ones, and loading a file
+          again replaces its rows. Only the newest file of each year is used.
         columns:
           # No tests here, because they would also read the older files: a broken one would then block
           # every build, even after a good file was loaded. stg_clothing_reviews has only the rows of
-          # the file in use and does not remove repeated IDs, so its tests check the source.
+          # the files in use and does not remove repeated IDs, so its tests check the source.
           - name: review_id
-            description: Row number in the CSV file, starting at 0.
+            description: >
+              Number of the review, starting at 0. The file of a new year continues where the one before
+              ended, so no two years share a number.
           - name: _source_file
             description: S3 key of the CSV file, which contains a hash of the file's contents.
           - name: _loaded_at
             description: >
-              When Snowflake read the row from the file. Rows of one file can differ slightly. The file with
-              the newest time is the one in use.
+              When Snowflake read the row from the file. Rows of one file can differ slightly. In each year,
+              the file with the newest time is the one in use.
+          - name: _file_year
+            description: >
+              Year that the file covers, given by the person who loads it. The dataset has no dates, so this
+              only says which delivery a row came from, not when the review was written. Null for rows that
+              were loaded before this column existed. They count as a year of their own.
       - name: review_embeddings
         description: >
           The meaning of each review as a list of 384 numbers, saved by the embed-reviews flow. One row per
@@ -81,13 +88,14 @@ models:
 
   - name: stg_clothing_reviews
     description: >
-      One row per customer review of a clothing product, cleaned. Has only the reviews of the CSV file that
-      was loaded last, because each file holds the whole dataset. Use fct_clothing_reviews for analysis.
+      One row per customer review of a clothing product, cleaned. Each CSV file holds all reviews of one
+      year, and this has the reviews of the newest file of each year. Use fct_clothing_reviews for analysis.
     columns:
       - name: review_id
         description: Unique number of the review. It has no meaning beyond identifying the review.
         data_tests:
-          # Also fails if the file repeats an ID, which stops the tables from being built
+          # Also fails if a file repeats an ID or two years share one, which stops the tables from
+          # being built
           - unique
           - not_null
       - name: clothing_id
@@ -188,13 +196,20 @@ models:
               config:
                 severity: warn
       - name: source_file
-        description: S3 key of the CSV file the review was loaded from. The same for every review.
+        description: S3 key of the CSV file the review was loaded from. The same for all reviews of a year.
         data_tests:
           - not_null
       - name: loaded_at
         description: When the review was loaded into Snowflake. This is not the date of the review.
         data_tests:
           - not_null
+      - name: file_year
+        # No not_null test, because rows from before files had a year stay in use. Left out of the
+        # marts, where the chatbot could mistake it for the date of a review.
+        description: >
+          Year of the file that the review came from, given by the person who loaded it. This is not the
+          date of the review: the dataset has no dates, so it only says which delivery the review was in.
+          Null if the file was loaded before files had a year.
 
   - name: stg_review_embeddings
     description: Every embedding that was made of a review, including those of older texts and models.
@@ -215,62 +230,116 @@ models:
 unit_tests:
   - name: test_stg_clothing_reviews_keeps_latest_load
     description: >
-      Reviews that are in two files appear once, with the values from the file loaded last. All of its rows
-      are kept, although their load times differ slightly.
+      Reviews that are in two files of a year appear once, with the values from the file loaded last. All of
+      its rows are kept, although their load times differ slightly.
     model: stg_clothing_reviews
     given:
       - input: source('raw', 'clothing_reviews')
         rows:
-          - {review_id: 1, rating: 2, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
-          - {review_id: 2, rating: 3, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
-          - {review_id: 1, rating: 5, _source_file: a_new.csv, _loaded_at: "2026-02-01 00:00:00"}
-          - {review_id: 2, rating: 4, _source_file: a_new.csv, _loaded_at: "2026-02-01 00:00:01"}
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 2, rating: 3, _file_year: 2025, _source_file: z_old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 5, _file_year: 2025, _source_file: a_new.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 2, rating: 4, _file_year: 2025, _source_file: a_new.csv, _loaded_at: "2026-02-01 00:00:01"}
     expect:
       rows:
-        - {review_id: 1, rating: 5, source_file: a_new.csv}
-        - {review_id: 2, rating: 4, source_file: a_new.csv}
+        - {review_id: 1, rating: 5, file_year: 2025, source_file: a_new.csv}
+        - {review_id: 2, rating: 4, file_year: 2025, source_file: a_new.csv}
 
-  - name: test_stg_clothing_reviews_drops_reviews_missing_from_newer_file
-    description: A review that the file loaded last no longer has disappears.
+  - name: test_stg_clothing_reviews_adds_new_year
+    description: >
+      The file of a new year is added to the year before, instead of replacing it.
     model: stg_clothing_reviews
     given:
       - input: source('raw', 'clothing_reviews')
         rows:
-          - {review_id: 1, rating: 2, _source_file: old.csv, _loaded_at: "2026-01-01 00:00:00"}
-          - {review_id: 2, rating: 3, _source_file: old.csv, _loaded_at: "2026-01-01 00:00:00"}
-          - {review_id: 1, rating: 5, _source_file: new.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: first.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 2, rating: 3, _file_year: 2025, _source_file: first.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 3, rating: 5, _file_year: 2026, _source_file: second.csv, _loaded_at: "2027-01-01 00:00:00"}
     expect:
       rows:
-        - {review_id: 1, rating: 5, source_file: new.csv}
+        - {review_id: 1, rating: 2, file_year: 2025, source_file: first.csv}
+        - {review_id: 2, rating: 3, file_year: 2025, source_file: first.csv}
+        - {review_id: 3, rating: 5, file_year: 2026, source_file: second.csv}
+
+  - name: test_stg_clothing_reviews_corrects_only_one_year
+    description: >
+      A corrected file replaces its own year, and a review that it no longer has disappears. The other year
+      stays, although its file is older.
+    model: stg_clothing_reviews
+    given:
+      - input: source('raw', 'clothing_reviews')
+        rows:
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 2, rating: 3, _file_year: 2025, _source_file: old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 3, rating: 4, _file_year: 2026, _source_file: other_year.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 1, rating: 5, _file_year: 2025, _source_file: corrected.csv, _loaded_at: "2026-03-01 00:00:00"}
+    expect:
+      rows:
+        - {review_id: 1, rating: 5, file_year: 2025, source_file: corrected.csv}
+        - {review_id: 3, rating: 4, file_year: 2026, source_file: other_year.csv}
 
   - name: test_stg_clothing_reviews_restores_older_file_loaded_again
-    description: Loading an older file again gives its rows a new load time, which brings its values back.
+    description: >
+      Loading an older file again gives its rows a new load time, which brings its values back. The other year
+      stays as it is.
     model: stg_clothing_reviews
     given:
       - input: source('raw', 'clothing_reviews')
         rows:
-          - {review_id: 1, rating: 5, _source_file: second.csv, _loaded_at: "2026-02-01 00:00:00"}
-          - {review_id: 1, rating: 2, _source_file: first.csv, _loaded_at: "2026-03-01 00:00:00"}
-          - {review_id: 2, rating: 3, _source_file: first.csv, _loaded_at: "2026-03-01 00:00:00"}
+          - {review_id: 1, rating: 5, _file_year: 2025, _source_file: second.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 3, rating: 4, _file_year: 2026, _source_file: other_year.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: first.csv, _loaded_at: "2026-03-01 00:00:00"}
+          - {review_id: 2, rating: 3, _file_year: 2025, _source_file: first.csv, _loaded_at: "2026-03-01 00:00:00"}
     expect:
       rows:
-        - {review_id: 1, rating: 2, source_file: first.csv}
-        - {review_id: 2, rating: 3, source_file: first.csv}
+        - {review_id: 1, rating: 2, file_year: 2025, source_file: first.csv}
+        - {review_id: 2, rating: 3, file_year: 2025, source_file: first.csv}
+        - {review_id: 3, rating: 4, file_year: 2026, source_file: other_year.csv}
+
+  - name: test_stg_clothing_reviews_keeps_rows_without_year
+    description: >
+      Rows from before files had a year stay in use next to a year. They follow the same rule among
+      themselves: only their newest file counts.
+    model: stg_clothing_reviews
+    given:
+      - input: source('raw', 'clothing_reviews')
+        rows:
+          - {review_id: 1, rating: 2, _file_year: null, _source_file: old.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 3, _file_year: null, _source_file: new.csv, _loaded_at: "2026-02-01 00:00:00"}
+          - {review_id: 2, rating: 5, _file_year: 2026, _source_file: with_year.csv, _loaded_at: "2027-01-01 00:00:00"}
+    expect:
+      rows:
+        - {review_id: 1, rating: 3, file_year: null, source_file: new.csv}
+        - {review_id: 2, rating: 5, file_year: 2026, source_file: with_year.csv}
 
   - name: test_stg_clothing_reviews_does_not_hide_repeated_ids
     description: >
-      Both rows stay if the file repeats an ID, so that the unique test fails instead of one being dropped
+      Both rows stay if a file repeats an ID, so that the unique test fails instead of one being dropped
       without notice.
     model: stg_clothing_reviews
     given:
       - input: source('raw', 'clothing_reviews')
         rows:
-          - {review_id: 1, rating: 2, _source_file: broken.csv, _loaded_at: "2026-01-01 00:00:00"}
-          - {review_id: 1, rating: 5, _source_file: broken.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: broken.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 5, _file_year: 2025, _source_file: broken.csv, _loaded_at: "2026-01-01 00:00:00"}
     expect:
       rows:
-        - {review_id: 1, rating: 2}
-        - {review_id: 1, rating: 5}
+        - {review_id: 1, rating: 2, file_year: 2025, source_file: broken.csv}
+        - {review_id: 1, rating: 5, file_year: 2025, source_file: broken.csv}
+
+  - name: test_stg_clothing_reviews_does_not_hide_ids_in_two_years
+    description: >
+      Both rows stay if two years use the same ID, so that the unique test fails here too.
+    model: stg_clothing_reviews
+    given:
+      - input: source('raw', 'clothing_reviews')
+        rows:
+          - {review_id: 1, rating: 2, _file_year: 2025, _source_file: first.csv, _loaded_at: "2026-01-01 00:00:00"}
+          - {review_id: 1, rating: 5, _file_year: 2026, _source_file: second.csv, _loaded_at: "2027-01-01 00:00:00"}
+    expect:
+      rows:
+        - {review_id: 1, rating: 2, file_year: 2025, source_file: first.csv}
+        - {review_id: 1, rating: 5, file_year: 2026, source_file: second.csv}
 
   - name: test_stg_clothing_reviews_cleans_values
     description: Corrects the misspelled division, labels missing categories and cleans up text.
