@@ -4,7 +4,8 @@
    values or repeated IDs.
 2. create_table: create the table on the first run.
 3. check_size: stop if the file has far fewer rows than the one in use, because it may be cut off.
-4. upload: put the file in S3.
+4. upload: put the file in S3. For a file that is there already, download gets a copy for the
+   checks above instead.
 5. load: Snowflake copies the rows from S3 by itself, which is much faster than sending them one by
    one. They replace the rows that an earlier run loaded from the same file.
 6. count_rows: lets the caller check that every row arrived.
@@ -29,6 +30,8 @@ from flows.classes.snowflake import SnowflakeConnection
 # Names that are safe to put into SQL and S3 paths
 _IDENTIFIER = re.compile(r"[A-Z][A-Z0-9_]*")
 _FOLDER = re.compile(r"[a-z0-9_]+")
+# A file name only, without folders
+_CSV_NAME = re.compile(r"[A-Za-z0-9_-]+[.]csv")
 
 # A file with a smaller share of the current rows than this is probably cut off
 MIN_SHARE_OF_CURRENT_ROWS = 0.9
@@ -158,6 +161,17 @@ class S3CsvLoader:
         key = f"{prefix}{self._table.folder}/{digest}.csv"
         if not self._exists(bucket, key):
             self._s3.upload_file(str(path), bucket, key)
+        return key
+
+    def download(self, name: str, path: Path) -> str:
+        """Save a copy of a file that is already in S3, and return its S3 key."""
+        if not _CSV_NAME.fullmatch(name):
+            raise ValueError(f"Not the name of a CSV file, such as 1a2b3c.csv: {name!r}")
+        bucket, prefix = self._stage_location()
+        key = f"{prefix}{self._table.folder}/{name}"
+        if not self._exists(bucket, key):
+            raise FileNotFoundError(f"S3 has no file {key}")
+        self._s3.download_file(bucket, key, str(path))
         return key
 
     def create_table(self) -> None:

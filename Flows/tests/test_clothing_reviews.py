@@ -83,6 +83,38 @@ def test_a_smaller_file_can_be_allowed(loader):
     loader.check_size.assert_not_called()
 
 
+def test_a_file_in_s3_is_checked_and_loaded_without_an_upload(loader, monkeypatch):
+    runner = MagicMock()
+    monkeypatch.setattr(clothing_reviews, "configure_dbt", MagicMock())
+    monkeypatch.setattr(clothing_reviews, "PrefectDbtRunner", lambda: runner)
+    loader.download.return_value = "raw/x.csv"
+    loader.check_file.return_value = loader.load.return_value = loader.count_rows.return_value = 5
+
+    assert clothing_reviews.clothing_reviews_flow(csv_path="", from_s3="x.csv") == 5
+
+    loader.check_size.assert_called_once_with(5)
+    loader.upload.assert_not_called()
+    loader.load.assert_called_once_with("raw/x.csv", 5)
+    runner.invoke.assert_called_once()
+
+
+def test_a_bad_file_in_s3_is_not_loaded(loader):
+    loader.download.return_value = "raw/x.csv"
+    loader.check_file.side_effect = ValueError("bad file")
+    with pytest.raises(ValueError, match="bad file"):
+        clothing_reviews.clothing_reviews_flow(from_s3="x.csv")
+    loader.load.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "files",
+    [{}, {"csv_path": "", "from_s3": ""}, {"csv_path": "x.csv", "from_s3": "x.csv"}],
+)
+def test_exactly_one_file_is_needed(loader, files):
+    with pytest.raises(ValueError, match="Give either"):
+        clothing_reviews.clothing_reviews_flow(**files)
+
+
 def test_models_are_not_built_from_an_incomplete_load(loader, monkeypatch, tmp_path):
     runner = MagicMock()
     monkeypatch.setattr(clothing_reviews, "PrefectDbtRunner", lambda: runner)
