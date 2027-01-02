@@ -227,7 +227,8 @@ Three questions to ask of any pipeline, and the answers here:
 
 What it does not do yet:
 
-- **No check that data is recent,** because the one file never changes and there is no schedule.
+- **No check that data is recent,** because the one file never changes and there is no schedule. See
+  [what would change with live data](#if-the-data-kept-changing).
 - **Some tests run after their table is replaced,** such as the one that compares the summaries with the reviews.
   The flow fails, but the new table is already visible.
 - **The one-run-at-a-time limit only covers runs started in Prefect.** Two started in a terminal at the same time
@@ -236,6 +237,24 @@ What it does not do yet:
 
 Details are in [Flows/README.md](Flows/README.md#load-the-clothing-reviews) and
 [DBT/README.md](DBT/README.md#cleaning-decisions).
+
+### If the data kept changing
+
+**None of this is built.** The source is one fixed file, so a check for recent data would either always warn or
+mean nothing. With a shop that sends new and edited reviews every day, this is the plan:
+
+| Part | Now | With daily data |
+|---|---|---|
+| **Loading** | By hand, the whole dataset in one file | On a schedule, one file per day. The date is a setting of the run and never "today", so any day can be run again |
+| **Running a day again** | Replaces the rows of that file | Replaces the rows of that day and leaves the others alone. The last 30 days are 30 such runs |
+| **Edited and late reviews** | The newest file replaces everything | Each review needs the time it was last changed. dbt keeps the newest version, and each run also looks back a few days for late ones |
+| **Deleted reviews** | Gone when a newer file does not have them | The source has to mark them as deleted, because a daily file only has what changed |
+| **Recent data** | Not checked | dbt's source freshness on `_LOADED_AT` warns after a day without a load, and fails after two. A second check on the review dates catches a feed that arrives on time with old data |
+| **Size checks** | Compared with the file in use | Compared with a normal day, such as the average of the last four of the same weekday |
+| **dbt tables** | Rebuilt completely, which takes seconds | The large ones become incremental, once a full rebuild is too slow or costly |
+| **Labels and search** | Updated by running their flows | Run after each load. They already skip texts they have done, so only new and edited reviews cost money |
+
+The times are starting points, to be agreed with the people who use the data.
 
 ## Data
 
